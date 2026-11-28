@@ -1,4 +1,4 @@
-import { useEditor } from "@tiptap/react";
+import { useEditor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Markdown } from "@tiptap/markdown";
@@ -16,7 +16,7 @@ import {
 } from "../components/editor/extensions/slash-command";
 
 export function useDocumentEditor(
-  initialContent: string,
+  initialContent: string | JSONContent,
   slashBridge: SlashBridge,
   labelBridge: SlashBridge,
 ) {

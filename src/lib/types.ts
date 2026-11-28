@@ -1,3 +1,5 @@
+import type { JSONContent } from "@tiptap/react";
+
 export type NoteTodoItem = {
   id: string;
   text: string;
@@ -206,6 +208,7 @@ export interface NoteFlags {
 
 export interface DocumentPayload {
   content: string;
+  contentJson: JSONContent;
   preview: string;
   todos: TodoPayload[];
   todoDiff?: TodoDiff;
@@ -224,6 +227,8 @@ export interface DocItem {
   childCount?: number;
   title?: string;
   content: string;
+  contentJson?: JSONContent | null;
+  contentVersion?: number;
   preview: string;
   cover?: string;
   coverStyle?: CoverStyle;
@@ -282,6 +287,8 @@ export interface NoteDetail {
   children?: Notes[];
   title: string;
   content: string;
+  contentJson?: JSONContent | null;
+  contentVersion?: number;
   todos: unknown[];
   labels: { id: string; userId: string; name: string }[];
   folderId?: string | null;

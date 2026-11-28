@@ -72,7 +72,7 @@ export function useAutoSave({ editor, onSave, delay = 1500, startEmpty = false }
     coverBaselineRef.current = cover;
     const labels = extractLabels(json);
     const { preview } = deriveListFields(content);
-    return { content, preview, todos, todoDiff, links, linkDiff, attachments, attachmentDiff, labels };
+    return { content, contentJson: json, preview, todos, todoDiff, links, linkDiff, attachments, attachmentDiff, labels };
   }, [editor]);
 
   // note: used for non-editor changes (e.g. folder picks)

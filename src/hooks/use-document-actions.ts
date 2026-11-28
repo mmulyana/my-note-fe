@@ -14,7 +14,8 @@ import {
 } from "@/store/document";
 import type { CoverStyle, DocItem, DocumentPayload, NoteDetail, NoteFlags } from "@/lib/types";
 import { newId, deriveListFields, toDocItem } from "@/lib/utils";
-import { request } from "@/lib/api-client";
+import { ApiError, request } from "@/lib/api-client";
+import type { JSONContent } from "@tiptap/react";
 import type { IApi } from "@/lib/types";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { urls } from "@/lib/urls";
@@ -26,6 +27,18 @@ interface CreateNoteResponse {
   todos: unknown[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface FinalContent {
+  html: string;
+  json?: JSONContent;
+}
+
+// note: 409 = server menolak karena note sudah v2 tapi payload tidak membawa contentJson (tab lama)
+function notifyConflict(err: unknown) {
+  if (err instanceof ApiError && err.status === 409) {
+    window.alert("This note was updated in a newer version. Please refresh the page.");
+  }
 }
 
 function isEmptyHtml(html: string): boolean {
@@ -119,6 +132,8 @@ export function useDocumentActions() {
         title: detail.data.title,
         children: (detail.data.children ?? []).map(toDocItem),
         content: detail.data.content,
+        contentJson: detail.data.contentJson ?? null,
+        contentVersion: detail.data.contentVersion,
         preview: "",
         todoSummary: { total: 0, done: 0 },
         labels: (detail.data.labels ?? []).map(({ id, name }) => ({
@@ -239,6 +254,7 @@ export function useDocumentActions() {
 
       const body = {
         content: payload.content,
+        contentJson: payload.contentJson,
         preview: payload.preview,
         todoDiff,
         linkDiff,
@@ -255,6 +271,7 @@ export function useDocumentActions() {
             body: {
               id: editingId,
               content: payload.content,
+              contentJson: payload.contentJson,
               parentId: store.get(editingDocAtom)?.parentId ?? undefined,
             },
           });
@@ -265,6 +282,7 @@ export function useDocumentActions() {
         queryClient.invalidateQueries({ queryKey: ["labels"] });
       } catch (err) {
         console.error("Save failed:", err);
+        notifyConflict(err);
       }
     },
     [store, queryClient],
@@ -277,7 +295,7 @@ export function useDocumentActions() {
   );
 
   const closeEditor = useCallback(
-    async (finalContent: string, { reset = true }: { reset?: boolean } = {}) => {
+    async (final: FinalContent, { reset = true }: { reset?: boolean } = {}) => {
       // note: snapshot before the reset, the final PATCH still needs these
       const id = store.get(editingIdAtom);
       const changed = store.get(hasChangedAtom);
@@ -292,7 +310,7 @@ export function useDocumentActions() {
         return;
       }
 
-      if (isEmptyHtml(finalContent) && !hasChildren) {
+      if (isEmptyHtml(final.html) && !hasChildren) {
         if (!wasNew) {
           try {
             await request(urls.Note(id), { method: "DELETE" });
@@ -306,13 +324,15 @@ export function useDocumentActions() {
           await request(urls.Note(id), {
             method: "PATCH",
             body: {
-              content: finalContent,
-              preview: deriveListFields(finalContent).preview,
+              content: final.html,
+              contentJson: final.json,
+              preview: deriveListFields(final.html).preview,
               folderId,
             },
           });
         } catch (err) {
           console.error("Final save failed:", err);
+          notifyConflict(err);
         }
         queryClient.invalidateQueries({ queryKey: ["notes"] });
       }
@@ -321,16 +341,16 @@ export function useDocumentActions() {
   );
 
   const openRelated = useCallback(
-    async (id: string, finalContent: string) => {
+    async (id: string, final: FinalContent) => {
       if (isMobile || pathname.startsWith("/note/")) {
-        await closeEditor(finalContent);
+        await closeEditor(final);
         navigate(`/note/${id}`);
         return;
       }
       store.set(noteSwitchingAtom, id);
       const next = await fetchNoteDoc(id);
       if (next) {
-        await closeEditor(finalContent, { reset: false });
+        await closeEditor(final, { reset: false });
         showNoteDoc(next);
       }
       store.set(noteSwitchingAtom, null);

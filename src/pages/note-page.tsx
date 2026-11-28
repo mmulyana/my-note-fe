@@ -10,7 +10,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAtomValue, useStore } from "jotai";
 import { editingIdAtom } from "@/store/document";
 import { topbarActionsSlotAtom, topbarTitleSlotAtom } from "@/store/topbar";
-import { useDocumentActions } from "@/hooks/use-document-actions";
+import { useDocumentActions, type FinalContent } from "@/hooks/use-document-actions";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { EditorBody } from "@/components/editor";
 import { useNoteEditor } from "@/components/editor/session";
@@ -71,7 +71,9 @@ export default function NotePage() {
       const current = noteRef.current;
       if (!current) return;
       const docId = current.doc.id;
-      const finalContent = current.editor?.getHTML() ?? current.doc.content;
+      const finalContent: FinalContent = current.editor
+        ? { html: current.editor.getHTML(), json: current.editor.getJSON() }
+        : { html: current.doc.content, json: current.doc.contentJson ?? undefined };
       setTimeout(() => {
         if (mountedRef.current) return;
         if (store.get(editingIdAtom) !== docId) return;

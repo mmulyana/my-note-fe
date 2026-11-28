@@ -18,7 +18,7 @@ import {
   noteSwitchingAtom,
 } from "@/store/document";
 import { useAutoSave, type SaveStatus } from "@/hooks/use-autosave";
-import { useDocumentActions } from "@/hooks/use-document-actions";
+import { useDocumentActions, type FinalContent } from "@/hooks/use-document-actions";
 import { useNoteActions } from "@/hooks/use-note-actions";
 import { useDocumentEditor } from "@/hooks/use-editor";
 import { useAiEdit } from "@/hooks/use-ai-edit";
@@ -85,6 +85,11 @@ export interface NoteEditorApi {
   onCoverStyle: (style: CoverStyle) => void;
   onDelete: () => void;
   close: () => void;
+}
+
+function finalContentOf(editor: ReturnType<typeof useDocumentEditor>, doc: DocItem): FinalContent {
+  if (editor) return { html: editor.getHTML(), json: editor.getJSON() };
+  return { html: doc.content, json: doc.contentJson ?? undefined };
 }
 
 export type MoveTarget = Pick<DocItem, "id" | "title" | "folder" | "secret" | "archived">;
@@ -192,7 +197,7 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     }),
     [],
   );
-  const editor = useDocumentEditor(doc.content, slashBridge, labelBridge);
+  const editor = useDocumentEditor(doc.contentJson ?? doc.content, slashBridge, labelBridge);
   const ai = useAiEdit(editor);
   const labels = useNoteLabels(editor);
   const cover = useNoteCover(editor);
@@ -258,9 +263,9 @@ export function EditorSession({ doc }: { doc: DocItem }) {
   const openRelated = useCallback(
     async (id: string) => {
       await saveBeforeLeaving();
-      await navigateTo(id, editor ? editor.getHTML() : doc.content);
+      await navigateTo(id, finalContentOf(editor, doc));
     },
-    [saveBeforeLeaving, navigateTo, editor, doc.content],
+    [saveBeforeLeaving, navigateTo, editor, doc],
   );
 
   const addChild = useCallback(async () => {
@@ -328,8 +333,8 @@ export function EditorSession({ doc }: { doc: DocItem }) {
   );
 
   const close = useCallback(() => {
-    closeEditor(editor ? editor.getHTML() : doc.content);
-  }, [editor, closeEditor, doc.content]);
+    closeEditor(finalContentOf(editor, doc));
+  }, [editor, closeEditor, doc]);
 
   const menus = (
     <>
