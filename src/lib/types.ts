@@ -2,6 +2,8 @@ import type { JSONContent } from "@tiptap/react";
 
 export type NoteTodoItem = {
   id: string;
+  parentId?: string | null;
+  position?: number;
   text: string;
   checked: boolean;
   deadline: string | null;
@@ -101,6 +103,8 @@ export interface ProfileResponse {
 export interface Todo {
   id: string;
   noteId: string;
+  parentId?: string | null;
+  position?: number;
   text: string;
   checked: boolean;
   deadline: string | null; // "2026-06-26";

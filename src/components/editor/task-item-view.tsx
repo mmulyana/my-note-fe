@@ -4,7 +4,7 @@ import {
   type ReactNodeViewProps,
 } from "@tiptap/react";
 import { IconDots } from "@tabler/icons-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenuContent,
@@ -18,6 +18,19 @@ import { TaskMetaPopup } from "./task-meta-popup";
 
 export function TaskItemView({ node, updateAttributes }: ReactNodeViewProps) {
   const [open, setOpen] = useState(false);
+  const metaRef = useRef<HTMLSpanElement>(null);
+  const [metaWidth, setMetaWidth] = useState(0);
+
+  // note: lebar kolom meta berubah saat deadline muncul/hilang, child list memakainya untuk melebar sampai sejajar
+  useLayoutEffect(() => {
+    const el = metaRef.current;
+    if (!el) return;
+    const update = () => setMetaWidth(el.offsetWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const checked = Boolean(node.attrs.checked);
   const deadline: string | null = node.attrs.deadline ?? null;
@@ -31,6 +44,7 @@ export function TaskItemView({ node, updateAttributes }: ReactNodeViewProps) {
       data-checked={checked}
       data-deadline={deadline ?? undefined}
       data-today={today ?? undefined}
+      style={{ "--task-meta-w": `${metaWidth}px` } as React.CSSProperties}
     >
       <div className="flex justify-between items-start">
         <div className="flex gap-2 items-start flex-1 min-w-0">
@@ -88,6 +102,7 @@ export function TaskItemView({ node, updateAttributes }: ReactNodeViewProps) {
         </div>
 
         <span
+          ref={metaRef}
           className="flex-none inline-flex items-center gap-1 mt-[0.05em]"
           contentEditable={false}
         >

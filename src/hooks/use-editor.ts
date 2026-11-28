@@ -29,7 +29,7 @@ export function useDocumentEditor(
       }),
       CustomCodeBlock,
       TaskList,
-      CustomTaskItem.configure({ nested: false }),
+      CustomTaskItem.configure({ nested: true }),
       CustomImage.configure({
         HTMLAttributes: { class: "rich-image" },
       }),

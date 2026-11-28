@@ -558,6 +558,27 @@ textarea {
     color: var(--ink-3);
     text-decoration: line-through;
 }
+/* note: child todo di preview/list card digeser per level, struktur aslinya sudah diratakan */
+.rich-content ul[data-type="taskList"] li[data-depth="1"],
+.rich-readonly ul[data-type="taskList"] li[data-depth="1"] {
+    margin-left: 1.5em;
+}
+.rich-content ul[data-type="taskList"] li[data-depth="2"],
+.rich-readonly ul[data-type="taskList"] li[data-depth="2"] {
+    margin-left: 3em;
+}
+/* note: child list ada di dalam kolom teks parent, jadi ditarik ke kanan selebar kolom meta parent supaya tombol ⋯ sejajar */
+.rich-content:not(.rich-readonly) li[data-type="taskItem"] [data-node-view-content] > div > ul[data-type="taskList"],
+.rich-content:not(.rich-readonly) li[data-type="taskItem"] [data-node-view-content] > ul[data-type="taskList"] {
+    margin-top: 0.15em;
+    margin-right: calc(-1 * var(--task-meta-w, 0px));
+}
+.rich-content ul ul {
+    list-style: circle;
+}
+.rich-content ul ul ul {
+    list-style: square;
+}
 /* note: previews show checkbox state but must not be clickable */
 .rich-readonly input[type="checkbox"] {
     pointer-events: none;

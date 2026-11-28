@@ -18,11 +18,21 @@ import { useDocumentActions } from "@/hooks/use-document-actions";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { request } from "@/lib/api-client";
 import { urls } from "@/lib/urls";
-import type { DocItem } from "@/lib/types";
+import type { DocItem, NoteTodoItem } from "@/lib/types";
 import { cn, relative } from "@/lib/utils";
 
 interface TodoNoteCardProps {
   doc: DocItem;
+}
+
+// note: urutan bisa diubah filter (prioritas/deadline), jadi indent hanya dipasang kalau parent-nya tampil lebih dulu
+function todoDepths(items: NoteTodoItem[]): Map<string, number> {
+  const depths = new Map<string, number>();
+  for (const item of items) {
+    const parentDepth = item.parentId ? depths.get(item.parentId) : undefined;
+    depths.set(item.id, parentDepth === undefined ? 0 : parentDepth + 1);
+  }
+  return depths;
 }
 
 export function TodoNoteCard({ doc }: TodoNoteCardProps) {
@@ -45,6 +55,7 @@ export function TodoNoteCard({ doc }: TodoNoteCardProps) {
   });
 
   const items = doc.todos ?? [];
+  const depths = todoDepths(items);
   const hasCompleted = items.some((item) => item.checked);
   const isSecret = doc.folder?.secret || doc.secret;
   const handleOpen = () => openNote(doc.id);
@@ -148,6 +159,7 @@ export function TodoNoteCard({ doc }: TodoNoteCardProps) {
           <div className="min-h-0 overflow-hidden">
           <div
             className="flex items-start gap-2 py-1"
+            style={depths.get(item.id) ? { paddingLeft: `${depths.get(item.id)! * 1.25}rem` } : undefined}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex h-4.5 flex-none items-center gap-2 pt-1">
