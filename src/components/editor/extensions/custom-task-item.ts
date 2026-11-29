@@ -1,8 +1,22 @@
 import { TaskItem } from "@tiptap/extension-list";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import type { Node as ProseNode } from "@tiptap/pm/model";
 import { TaskItemView } from "@/components/editor/task-item-view";
 import { newId } from "@/lib/utils";
+
+// note: batas sengaja 2 level (todo + child), bukan karena schema
+export const MAX_TODO_DEPTH = 2;
+export const MAX_LIST_DEPTH = 5;
+
+function deepestNested(node: ProseNode, typeName: string): number {
+  let deepest = 0;
+  node.forEach((child) => {
+    const below = deepestNested(child, typeName);
+    deepest = Math.max(deepest, child.type.name === typeName ? below + 1 : below);
+  });
+  return deepest;
+}
 
 export const CustomTaskItem = TaskItem.extend({
   addAttributes() {
@@ -42,8 +56,31 @@ export const CustomTaskItem = TaskItem.extend({
   addKeyboardShortcuts() {
     return {
       ...this.parent?.(),
-      // prevent Tab from creating nested task items
-      Tab: () => true,
+      Tab: ({ editor }) => {
+        const { $from } = editor.state.selection;
+        // note: item terdekat yang menentukan, jadi bullet di dalam todo mengikuti aturan list biasa
+        let typeName: string | null = null;
+        let current: ProseNode | null = null;
+        let level = 0;
+        for (let d = $from.depth; d > 0; d--) {
+          const node = $from.node(d);
+          const name = node.type.name;
+          if (name !== this.name && name !== "listItem") continue;
+          typeName ??= name;
+          if (name !== typeName) continue;
+          level++;
+          current ??= node;
+        }
+        // note: di luar list Tab tetap ditelan seperti sebelumnya, biar fokus tidak lompat keluar editor
+        if (!current || !typeName) return true;
+
+        const max = typeName === this.name ? MAX_TODO_DEPTH : MAX_LIST_DEPTH;
+        // note: item ikut membawa child-nya turun, jadi kedalaman terdalam di bawahnya juga dihitung
+        if (level + deepestNested(current, typeName) >= max) return true;
+
+        editor.commands.sinkListItem(typeName);
+        return true;
+      },
     };
   },
 

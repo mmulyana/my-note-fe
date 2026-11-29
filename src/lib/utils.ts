@@ -317,6 +317,30 @@ export function extractLabels(doc: JSONContent): string[] {
   return names;
 }
 
+const NESTED_TASK_LIST = ':scope > div > ul[data-type="taskList"], :scope > ul[data-type="taskList"]';
+
+// note: preview harus datar karena server mem-patch-nya dengan regex yang tidak bisa menangani <li> bersarang
+function takeFlatItems(list: Element, depth: number): Element[] {
+  const out: Element[] = [];
+  for (const li of Array.from(list.children)) {
+    if (li.tagName !== "LI") continue;
+    if (depth > 0) li.setAttribute("data-depth", String(depth));
+    out.push(li);
+    const nested = li.querySelector(NESTED_TASK_LIST);
+    if (!nested) continue;
+    nested.remove();
+    out.push(...takeFlatItems(nested, depth + 1));
+  }
+  return out;
+}
+
+function flattenTaskLists(root: Element) {
+  root.querySelectorAll(':scope > ul[data-type="taskList"]').forEach((list) => {
+    const items = takeFlatItems(list, 0);
+    list.replaceChildren(...items);
+  });
+}
+
 export function deriveListFields(
   html: string,
   {
@@ -325,6 +349,8 @@ export function deriveListFields(
   }: { maxChars?: number; maxBlocks?: number } = {},
 ): NoteListFields {
   const el = new DOMParser().parseFromString(html, "text/html");
+
+  flattenTaskLists(el.body);
 
   const blocks: string[] = [];
   let chars = 0;
