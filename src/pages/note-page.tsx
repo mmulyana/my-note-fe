@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   IconArrowLeft,
-  IconPin,
-  IconPinFilled,
   IconStack2,
 } from "@tabler/icons-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -15,10 +13,11 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import { EditorBody } from "@/components/editor";
 import { useNoteEditor } from "@/components/editor/session";
 import { FolderPicker } from "@/components/editor/folder-picker";
-import { NoteDropdown } from "@/components/editor/note-dropdown";
+import { NoteActionsPill } from "@/components/editor/note-actions-pill";
 import { ParentCrumb, SubNotesCards } from "@/components/editor/sub-notes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LabelsIcon } from "@/components/icons";
+import { triggerClass } from "@/components/common/todo-filter-menu";
 import { cn } from "@/lib/utils";
 
 export default function NotePage() {
@@ -87,26 +86,6 @@ export default function NotePage() {
 
   const childCount = note.doc.children?.length ?? 0;
 
-  const pinButton = (className: string) => (
-    <button
-      type="button"
-      onClick={note.onPinned}
-      className={cn(
-        "grid place-items-center w-8 h-8 max-md:w-10 max-md:h-10 flex-none rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi focus-visible:bg-surface-hi focus-visible:text-ink outline-none hover:text-amber-400 cursor-pointer",
-        note.doc.pinned && "text-amber-500",
-        className,
-      )}
-      aria-label={note.doc.pinned ? "Unpin note" : "Pin note"}
-      title={note.doc.pinned ? "Unpin note" : "Pin note"}
-    >
-      {note.doc.pinned ? (
-        <IconPinFilled size={18} className="max-md:size-5" />
-      ) : (
-        <IconPin size={18} className="max-md:size-5" />
-      )}
-    </button>
-  );
-
   const sideMeta = (
     <>
       <div>
@@ -119,7 +98,6 @@ export default function NotePage() {
             onChange={note.onFolderChange}
             disabled={Boolean(note.doc.parentId)}
           />
-          {pinButton("max-md:hidden")}
         </div>
       </div>
       {note.labels.length > 0 && (
@@ -147,18 +125,18 @@ export default function NotePage() {
     <>
       {titleSlot &&
         createPortal(
-          <>
-            <button
-              type="button"
-              onClick={goBack}
-              className="grid place-items-center w-7 h-7 max-md:w-10 max-md:h-10 flex-none rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink outline-none cursor-pointer"
-              aria-label="Back"
-              title="Back"
-            >
-              <IconArrowLeft size={15} className="max-md:size-5" />
-            </button>
-            {pinButton("md:hidden")}
-          </>,
+          <button
+            type="button"
+            onClick={goBack}
+            className={cn(
+              triggerClass,
+              "w-[34px] h-[34px] max-md:w-[42px] max-md:h-[42px] flex-none rounded-full border border-line-2 bg-surface outline-none focus-visible:bg-surface-2 focus-visible:text-ink",
+            )}
+            aria-label="Back"
+            title="Back"
+          >
+            <IconArrowLeft size={18} className="max-md:size-5" />
+          </button>,
           titleSlot,
         )}
       {actionsSlot &&
@@ -193,7 +171,9 @@ export default function NotePage() {
                 </Sheet>
               </>
             )}
-            <NoteDropdown
+            <NoteActionsPill
+              pinned={note.doc.pinned}
+              onPinned={note.onPinned}
               moveTo={
                 note.isNew
                   ? undefined

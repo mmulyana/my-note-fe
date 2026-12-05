@@ -23,6 +23,7 @@ import { ThumbnailStyleDialog } from "@/components/editor/thumbnail-style-dialog
 import { MoveToDialog } from "@/components/editor/move-to-dialog";
 import type { MoveTarget } from "@/components/editor/session";
 import type { CoverStyle } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface NoteDropdownProps {
   // note: omitted while the note is not saved yet, there is nothing to move
@@ -37,6 +38,7 @@ interface NoteDropdownProps {
   onArchive?: () => void;
   onSecret?: () => void;
   className?: string;
+  iconSize?: number;
   secret?: boolean;
   // note: only passed while the note has a thumbnail image
   cover?: { src: string; title: string; style: CoverStyle } | null;
@@ -54,6 +56,7 @@ export function NoteDropdown({
   onArchive,
   onSecret,
   className,
+  iconSize = 15,
   secret,
   cover,
   onCoverStyle,
@@ -189,11 +192,14 @@ export function NoteDropdown({
         }}
       >
         <DropdownMenuTrigger
-          className={`grid place-items-center w-7 h-7 max-md:w-10 max-md:h-10 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink data-[state=open]:bg-surface-hi data-[state=open]:text-ink outline-none ${className ?? ""}`}
+          className={cn(
+            "grid place-items-center w-7 h-7 max-md:w-10 max-md:h-10 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink data-[state=open]:bg-surface-hi data-[state=open]:text-ink outline-none",
+            className,
+          )}
           aria-label="Note options"
           onClick={(e) => e.stopPropagation()}
         >
-          <IconDots size={15} className="max-md:size-5" />
+          <IconDots size={iconSize} className="max-md:size-5" />
         </DropdownMenuTrigger>
 
         <DropdownMenuContent
