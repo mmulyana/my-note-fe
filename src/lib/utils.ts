@@ -355,6 +355,7 @@ export function deriveListFields(
   const blocks: string[] = [];
   let chars = 0;
   for (const block of Array.from(el.body.children)) {
+    if (/^H[1-6]$/.test(block.tagName) && !block.textContent?.trim()) continue;
     blocks.push(block.outerHTML);
     chars += (block.textContent ?? "").length;
     if (blocks.length >= maxBlocks || chars >= maxChars) break;

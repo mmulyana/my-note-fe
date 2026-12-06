@@ -1,7 +1,9 @@
 import { TaskItem } from "@tiptap/extension-list";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseNode } from "@tiptap/pm/model";
+import { renderBadges } from "@/components/editor/task-badges-dom";
 import { TaskItemView } from "@/components/editor/task-item-view";
 import { newId } from "@/lib/utils";
 
@@ -94,6 +96,33 @@ export const CustomTaskItem = TaskItem.extend({
 
     return [
       ...parentPlugins,
+      new Plugin({
+        key: new PluginKey("customTaskItemBadges"),
+        props: {
+          decorations: (state) => {
+            const decorations: Decoration[] = [];
+            state.doc.descendants((node, pos) => {
+              if (node.type.name !== typeName) return;
+              const priority: string = node.attrs.priority ?? "";
+              const deadline: string | null = node.attrs.deadline ?? null;
+              const checked = Boolean(node.attrs.checked);
+              if (!priority && !deadline) return;
+              const first = node.firstChild;
+              if (!first?.isTextblock) return;
+              const end = pos + 1 + first.nodeSize - 1;
+              decorations.push(
+                Decoration.widget(end, () => renderBadges(priority, deadline, checked), {
+                  side: 1,
+                  marks: [],
+                  ignoreSelection: true,
+                  key: `task-badges:${priority}:${deadline ?? ""}:${checked}`,
+                }),
+              );
+            });
+            return DecorationSet.create(state.doc, decorations);
+          },
+        },
+      }),
       new Plugin({
         key: new PluginKey("customTaskItemId"),
         appendTransaction: (transactions, _oldState, newState) => {

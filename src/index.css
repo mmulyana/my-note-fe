@@ -555,8 +555,7 @@ textarea {
     cursor: pointer;
 }
 .rich-content ul[data-type="taskList"] li[data-checked="true"] > div {
-    color: var(--ink-3);
-    text-decoration: line-through;
+    color: color-mix(in oklch, var(--ink) 40%, transparent);
 }
 /* note: child todo di preview/list card digeser per level, struktur aslinya sudah diratakan */
 .rich-content ul[data-type="taskList"] li[data-depth="1"],
@@ -567,11 +566,88 @@ textarea {
 .rich-readonly ul[data-type="taskList"] li[data-depth="2"] {
     margin-left: 3em;
 }
-/* note: child list ada di dalam kolom teks parent, jadi ditarik ke kanan selebar kolom meta parent supaya tombol ⋯ sejajar */
 .rich-content:not(.rich-readonly) li[data-type="taskItem"] [data-node-view-content] > div > ul[data-type="taskList"],
 .rich-content:not(.rich-readonly) li[data-type="taskItem"] [data-node-view-content] > ul[data-type="taskList"] {
     margin-top: 0.15em;
-    margin-right: calc(-1 * var(--task-meta-w, 0px));
+}
+.task-badges {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 6px;
+    vertical-align: 1px;
+    user-select: none;
+}
+.task-badge {
+    --badge-bg: oklch(0.94 0.004 264);
+    --badge-fg: oklch(0.52 0.01 264);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 4.5px 7px;
+    border-radius: 7px;
+    background: var(--badge-bg);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--badge-fg);
+}
+.task-badge svg {
+    align-self: center;
+    width: 11px;
+    height: 11px;
+    flex: none;
+    fill: currentColor;
+}
+.task-badge[data-kind="priority"] svg {
+    width: 10px;
+    height: 10px;
+}
+.task-badge svg.stroke {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.rich-readonly ul[data-type="taskList"] li > .task-badges {
+    flex: none;
+    align-self: flex-start;
+    margin-top: calc((1lh - 20px) / 2);
+}
+.task-badges[data-compact="true"] .task-badge[data-kind="priority"] {
+    padding-inline: 4.5px;
+}
+.task-badges[data-compact="true"] .task-badge[data-kind="deadline"] {
+    font-variant-numeric: tabular-nums;
+}
+.task-badge svg rect.off {
+    opacity: 0.3;
+}
+.task-badge[data-kind="priority"][data-value="high"],
+.task-badge[data-kind="deadline"] {
+    --badge-bg: oklch(0.95 0.025 20);
+    --badge-fg: oklch(0.64 0.19 27);
+}
+.task-badge[data-kind="priority"][data-value="medium"] {
+    --badge-bg: oklch(0.96 0.05 88);
+    --badge-fg: oklch(0.72 0.15 78);
+}
+:root:not([data-theme="light"]) .task-badge {
+    --badge-bg: oklch(0.6 0.01 264 / 0.16);
+    --badge-fg: oklch(0.8 0.01 264);
+}
+:root:not([data-theme="light"]) .task-badge[data-kind="priority"][data-value="high"],
+:root:not([data-theme="light"]) .task-badge[data-kind="deadline"] {
+    --badge-bg: oklch(0.62 0.19 25 / 0.18);
+    --badge-fg: oklch(0.76 0.15 22);
+}
+:root:not([data-theme="light"]) .task-badge[data-kind="priority"][data-value="medium"] {
+    --badge-bg: oklch(0.75 0.15 78 / 0.16);
+    --badge-fg: oklch(0.83 0.14 82);
+}
+.task-badges[data-checked="true"] {
+    opacity: 0.45;
 }
 .rich-content ul ul {
     list-style: circle;
@@ -604,7 +680,7 @@ textarea {
     background-size: var(--check-mark-w) var(--check-mark-h);
 }
 .rich-readonly ul[data-type="taskList"] input[type="checkbox"]:checked {
-    border-color: var(--check-on-border);
+    border-color: var(--check-on-bg);
     background-color: var(--check-on-bg);
     background-image: url("/icons/task-check.svg");
 }
@@ -612,20 +688,14 @@ textarea {
 .rich-readonly .task-deadline {
     display: none;
 }
-/* note: one line per task in cards; editor excluded so typing stays visible */
+/* note: max two lines per task in cards; editor excluded so typing stays visible */
 .rich-readonly ul[data-type="taskList"] li > div > p {
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow-wrap: anywhere;
-}
-/* note: dim the deadline chip once a task is done */
-.rich-readonly
-    ul[data-type="taskList"]
-    li[data-checked="true"][data-deadline]::after {
-    opacity: 0.4;
 }
 
 /* note: deadline picker inside the editor node view */
@@ -666,14 +736,6 @@ textarea {
 .task-deadline-clear:hover {
     background: var(--surface-hi);
     color: var(--ink);
-}
-/* note: render the stored deadline (raw ISO) as a chip in cards */
-.rich-readonly ul[data-type="taskList"] li[data-deadline]::after {
-    content: attr(data-deadline);
-    flex: 0 0 auto;
-    font-size: 11px;
-    white-space: nowrap;
-    color: var(--ink-3);
 }
 .rich-content a {
     color: var(--accent);
@@ -863,17 +925,22 @@ textarea {
 .rich-content .rich-label-tag,
 .rich-readonly .rich-label-tag {
     display: inline;
-    padding: 0 6px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--surface-2);
-    color: var(--ink-2);
+    padding: 1px 7px 3px;
+    border-radius: 7px;
+    background: oklch(0.94 0.004 264);
+    color: oklch(0.52 0.01 264);
     font-size: 0.875em;
+    font-weight: 500;
     line-height: 1.5;
     white-space: nowrap;
     vertical-align: baseline;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+}
+:root:not([data-theme="light"]) .rich-content .rich-label-tag,
+:root:not([data-theme="light"]) .rich-readonly .rich-label-tag {
+    background: oklch(0.6 0.01 264 / 0.16);
+    color: oklch(0.8 0.01 264);
 }
 
 /* note: box hugs the image so the settings button anchors to the image corner */
@@ -1165,7 +1232,7 @@ textarea {
 }
 .rich-content:not(.rich-readonly) {
     line-height: 1.85;
-    --check-size: calc(0.9375rem * var(--touch-scale));
+    --check-size: calc(1rem * var(--touch-scale));
 }
 .rich-content:not(.rich-readonly) > * + * {
     margin-top: 0.3em;
@@ -1297,9 +1364,29 @@ textarea {
 }
 
 /* note: Placeholder extension renders data-placeholder on the empty first line */
-.rich-content p.is-editor-empty:first-child::before {
+.rich-content p.is-editor-empty:first-child::before,
+.rich-content:not(.rich-readonly) > h1:first-child + p.is-empty:last-child::before {
     content: attr(data-placeholder);
     color: var(--ink-3);
+    float: left;
+    height: 0;
+    pointer-events: none;
+}
+.rich-content:not(.rich-readonly) > h1:first-child {
+    font-size: 1.5em;
+    font-weight: 600;
+    line-height: 1.25;
+    margin-bottom: 0.25em;
+}
+@media (min-width: 768px) {
+    .rich-content:not(.rich-readonly) > h1:first-child {
+        font-size: 1.75em;
+    }
+}
+.rich-content:not(.rich-readonly) > h1.note-title-empty::before {
+    content: attr(data-title-placeholder);
+    color: var(--ink-3);
+    opacity: 0.6;
     float: left;
     height: 0;
     pointer-events: none;
@@ -1529,3 +1616,22 @@ textarea {
         opacity: 0;
     }
 }
+
+.rich-highlight {
+    --hl: oklch(0.93 0.1 95);
+    background: var(--hl);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+.rich-highlight[data-color="green"] { --hl: oklch(0.92 0.07 150); }
+.rich-highlight[data-color="blue"] { --hl: oklch(0.92 0.05 240); }
+.rich-highlight[data-color="pink"] { --hl: oklch(0.92 0.06 340); }
+.rich-highlight[data-color="red"] { --hl: oklch(0.91 0.06 22); }
+:root:not([data-theme="light"]) .rich-highlight { --hl: oklch(0.8 0.15 95 / 0.3); }
+:root:not([data-theme="light"]) .rich-highlight[data-color="green"] { --hl: oklch(0.72 0.15 150 / 0.28); }
+:root:not([data-theme="light"]) .rich-highlight[data-color="blue"] { --hl: oklch(0.65 0.15 245 / 0.3); }
+:root:not([data-theme="light"]) .rich-highlight[data-color="pink"] { --hl: oklch(0.68 0.17 340 / 0.28); }
+:root:not([data-theme="light"]) .rich-highlight[data-color="red"] { --hl: oklch(0.62 0.19 25 / 0.3); }

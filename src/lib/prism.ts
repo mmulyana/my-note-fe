@@ -1,3 +1,4 @@
+import { renderBadges } from "@/components/editor/task-badges-dom";
 import Prism from "prismjs";
 import "prismjs/components/prism-typescript";
 import "prismjs/components/prism-jsx";
@@ -54,11 +55,21 @@ const previewCache = new Map<string, string>();
 
 // note: card previews are plain saved HTML with no editor node view, so highlight their code blocks here
 export function highlightPreviewHtml(html: string): string {
-  if (!html.includes("<pre")) return html;
+  const hasCode = html.includes("<pre");
+  const hasTaskMeta = html.includes("data-priority") || html.includes("data-deadline");
+  if (!hasCode && !hasTaskMeta) return html;
   const cached = previewCache.get(html);
   if (cached !== undefined) return cached;
 
   const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll<HTMLElement>('li[data-type="taskItem"]').forEach((li) => {
+    const priority = li.getAttribute("data-priority") ?? "";
+    const deadline = li.getAttribute("data-deadline");
+    if (!priority && !deadline) return;
+    li.appendChild(
+      renderBadges(priority, deadline, li.getAttribute("data-checked") === "true", true),
+    );
+  });
   doc.querySelectorAll("pre > code").forEach((code) => {
     const language =
       Array.from(code.classList)

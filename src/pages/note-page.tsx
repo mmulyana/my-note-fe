@@ -12,7 +12,6 @@ import { useDocumentActions, type FinalContent } from "@/hooks/use-document-acti
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { EditorBody } from "@/components/editor";
 import { useNoteEditor } from "@/components/editor/session";
-import { FolderPicker } from "@/components/editor/folder-picker";
 import { NoteActionsPill } from "@/components/editor/note-actions-pill";
 import { ParentCrumb, SubNotesCards } from "@/components/editor/sub-notes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -88,20 +87,8 @@ export default function NotePage() {
 
   const sideMeta = (
     <>
-      <div>
-        <p className="mb-1 px-1.5 max-lg:px-0 text-[10px] font-medium uppercase tracking-[0.08em] text-ink-3">
-          Folder
-        </p>
-        <div className="flex items-center gap-1">
-          <FolderPicker
-            selectedId={note.folderId}
-            onChange={note.onFolderChange}
-            disabled={Boolean(note.doc.parentId)}
-          />
-        </div>
-      </div>
       {note.labels.length > 0 && (
-        <div className="mt-4">
+        <div>
           <p className="mb-1 px-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-ink-3">
             Labels
           </p>
@@ -109,9 +96,9 @@ export default function NotePage() {
             {note.labels.map((name) => (
               <span
                 key={name.toLowerCase()}
-                className="inline-flex max-w-full items-center gap-0.5 px-1.5 py-0.5 rounded-[8px] text-xs text-ink-2 border border-line"
+                className="task-badge max-w-full"
               >
-                <LabelsIcon className="h-3 w-3 shrink-0" />
+                <LabelsIcon />
                 <span className="truncate">{name}</span>
               </span>
             ))}
@@ -184,6 +171,7 @@ export default function NotePage() {
                     }
               }
               folderLocked={Boolean(note.doc.parentId)}
+              folderAlways
               onAddSubNote={note.isNew ? undefined : note.addChild}
               onDelete={handleDelete}
               onArchive={note.onArchive}
@@ -208,7 +196,9 @@ export default function NotePage() {
               </div>
             </div>
           </aside>
-          <div className="pb-3 max-md:hidden min-[1120px]:hidden">{sideMeta}</div>
+          {note.labels.length > 0 && (
+            <div className="pb-3 max-md:hidden min-[1120px]:hidden">{sideMeta}</div>
+          )}
           <div className="flex flex-col gap-2.5 pb-4">
             <ParentCrumb />
             <EditorBody />

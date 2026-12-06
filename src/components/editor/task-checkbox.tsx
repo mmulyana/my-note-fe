@@ -32,10 +32,10 @@ export function TaskCheckbox({ checked, onChange }: TaskCheckboxProps) {
       />
       <span
         className={cn(
-          "flex items-center justify-center w-touch-checkbox h-touch-checkbox rounded-check border-[1.5px] transition-[background-color,border-color] duration-200",
+          "flex items-center justify-center w-touch-checkbox h-touch-checkbox rounded-check transition-[background-color,border-color] duration-200",
           checked
-            ? "bg-check-on border-check-on-border"
-            : "border-check-off-border",
+            ? "bg-check-on"
+            : "border-[1.5px] border-check-off-border",
         )}
       >
         <svg
@@ -207,6 +207,64 @@ export function TaskDeadline({
   return (
     <span className="inline-flex h-[18px] items-center rounded-[4px] bg-ink/5 px-1.5 text-[10.5px] font-medium whitespace-nowrap text-[#e06c75]">
       {valid ? format(parsed, "d MMM") : deadline}
+    </span>
+  );
+}
+
+const BADGE_PRIORITY_LABELS: Record<string, string> = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
+
+export function TaskBadges({
+  priority,
+  deadline,
+  checked,
+}: {
+  priority: TodoPriority;
+  deadline: string | null;
+  checked: boolean;
+}) {
+  const label = BADGE_PRIORITY_LABELS[priority];
+  if (!label && !deadline) return null;
+
+  const parsed = deadline ? parseISO(deadline) : null;
+  const active = PRIORITY_BARS[priority] ?? DEFAULT_PRIORITY_BARS;
+
+  return (
+    <span className="task-badges" data-checked={checked || undefined} data-compact="true">
+      {label && (
+        <span
+          className="task-badge"
+          data-kind="priority"
+          data-value={priority}
+          aria-label={`${priority} priority`}
+        >
+          <svg viewBox="0 0 11 11" aria-hidden="true">
+            {[
+              [0, 5, 6],
+              [4, 2.5, 8.5],
+              [8, 0, 11],
+            ].map(([x, y, h], i) => (
+              <rect
+                key={x}
+                x={x}
+                y={y}
+                width={3}
+                height={h}
+                rx={1.5}
+                className={i >= active ? "off" : undefined}
+              />
+            ))}
+          </svg>
+        </span>
+      )}
+      {deadline && (
+        <span className="task-badge" data-kind="deadline" data-value={deadline}>
+          {parsed && isValid(parsed) ? format(parsed, "dd/MM/yy") : deadline}
+        </span>
+      )}
     </span>
   );
 }

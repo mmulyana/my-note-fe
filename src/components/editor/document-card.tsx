@@ -66,8 +66,8 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
         </div>
       )}
 
-      {!isOverlay && !hasCover && !doc.folder && !doc.pinned && <div className="pt-3" />}
-      {!isOverlay && (doc.folder || doc.pinned) && (
+      {!isOverlay && !hasCover && !doc.folder && <div className="pt-3" />}
+      {!isOverlay && doc.folder && (
         <div
           className={cn(
             "text-xs text-ink-2/50 flex items-center gap-1.5 flex-wrap",
@@ -82,9 +82,19 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
               {doc.folder.name}
             </span>
           )}
-          {doc.pinned && (
-            <IconPinFilled size={14} className="shrink-0 text-amber-400" aria-label="Pinned" />
+        </div>
+      )}
+
+      {!isOverlay && doc.pinned && (
+        <div
+          className={cn(
+            "pointer-events-none absolute right-0 top-0 z-5",
+            hasCover
+              ? "right-2 top-2 rounded-[7.5px] bg-surface px-1.5 py-1 shadow-sm"
+              : "bg-linear-to-l from-surface via-surface/90 to-transparent pl-8 pr-3 pt-3 pb-4",
           )}
+        >
+          <IconPinFilled size={14} className="block text-amber-400" aria-label="Pinned" />
         </div>
       )}
 

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import type { Editor } from "@tiptap/react";
+import { useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { AiAction } from "@/lib/ai-stream";
 import { SparklesIcon } from "@/components/icons";
 import { AiPromptInput } from "./ai-prompt-input";
+import { HIGHLIGHT_COLORS } from "./extensions/highlight";
+import { cn } from "@/lib/utils";
 
 const QUICK_ACTIONS: { label: string; action: AiAction }[] = [
   { label: "Rewrite", action: "rewrite" },
@@ -20,6 +22,11 @@ interface AiBubbleMenuProps {
 // note: entry point for selected text
 export function AiBubbleMenu({ editor, onRun, busy }: AiBubbleMenuProps) {
   const [asking, setAsking] = useState(false);
+  const activeHighlight = useEditorState({
+    editor,
+    selector: ({ editor: e }) =>
+      e.isActive("highlight") ? ((e.getAttributes("highlight").color as string) ?? null) : null,
+  });
 
   useEffect(() => {
     const onSelection = () => {
@@ -83,6 +90,33 @@ export function AiBubbleMenu({ editor, onRun, busy }: AiBubbleMenuProps) {
                   {label}
                 </button>
               ))}
+              <span className="w-px h-4 bg-line mx-0.5" />
+              {HIGHLIGHT_COLORS.map((color) => {
+                const active = activeHighlight === color;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    aria-label={`Highlight ${color}`}
+                    aria-pressed={active}
+                    title={`Highlight ${color}`}
+                    className="grid h-7 w-6 place-items-center rounded-md outline-none cursor-pointer transition-colors hover:bg-surface-hi"
+                    onClick={() =>
+                      active
+                        ? editor.chain().focus().unsetHighlight().run()
+                        : editor.chain().focus().setHighlight(color).run()
+                    }
+                  >
+                    <span
+                      className={cn(
+                        "rich-highlight size-3.5 rounded-full",
+                        active && "ring-2 ring-ink/40 ring-offset-1 ring-offset-surface",
+                      )}
+                      data-color={color}
+                    />
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
