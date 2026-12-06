@@ -24,6 +24,7 @@ import { useDocumentEditor } from "@/hooks/use-editor";
 import { useAiEdit } from "@/hooks/use-ai-edit";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { LabelSuggestMenu } from "@/components/editor/label-suggest-menu";
+import { TaskMetaMenu } from "@/components/editor/task-meta-menu";
 import { AiBubbleMenu } from "@/components/editor/ai-bubble-menu";
 import { AiLoader } from "@/components/editor/ai-loader";
 import { AiShockwave } from "@/components/editor/ai-shockwave";
@@ -51,6 +52,8 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   saving: "Saving…",
   saved: "Saved",
 };
+
+const draggable = false;
 
 const TABLE_CONTENT_RULES = [
   {
@@ -197,7 +200,22 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     }),
     [],
   );
-  const editor = useDocumentEditor(doc.contentJson ?? doc.content, slashBridge, labelBridge);
+  const [taskMeta, setTaskMeta] = useState<SlashState | null>(null);
+  const taskMetaKeyRef = useRef<(event: KeyboardEvent) => boolean>(() => false);
+  const taskMetaBridge = useMemo<SlashBridge>(
+    () => ({
+      open: setTaskMeta,
+      close: () => setTaskMeta(null),
+      keyDown: (event) => taskMetaKeyRef.current(event),
+    }),
+    [],
+  );
+  const editor = useDocumentEditor(
+    doc.contentJson ?? doc.content,
+    slashBridge,
+    labelBridge,
+    taskMetaBridge,
+  );
   const ai = useAiEdit(editor);
   const labels = useNoteLabels(editor);
   const cover = useNoteCover(editor);
@@ -332,9 +350,11 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     [],
   );
 
-  const close = useCallback(() => {
-    closeEditor(finalContentOf(editor, doc));
-  }, [editor, closeEditor, doc]);
+  // note: edit yang belum kena debounce harus disimpan lewat persist dulu, closeEditor hanya menyimpan kalau autosave pernah jalan
+  const close = useCallback(async () => {
+    await saveBeforeLeaving();
+    await closeEditor(finalContentOf(editor, doc));
+  }, [saveBeforeLeaving, editor, closeEditor, doc]);
 
   const menus = (
     <>
@@ -373,6 +393,13 @@ export function EditorSession({ doc }: { doc: DocItem }) {
           keyHandlerRef={labelKeyRef}
         />
       )}
+      {editor && (
+        <TaskMetaMenu
+          editor={editor}
+          state={taskMeta}
+          keyHandlerRef={taskMetaKeyRef}
+        />
+      )}
       {editor && <AiShockwave editor={editor} status={ai.status} />}
       {editor && (
         <AiLoader
@@ -386,7 +413,7 @@ export function EditorSession({ doc }: { doc: DocItem }) {
         />
       )}
       {/* note: disabled on mobile*/}
-      {editor && !isMobile && (
+      {draggable && editor && !isMobile && (
         <DragHandle
           editor={editor}
           // edge detection deducts 500×depth near a node's top/left edge,

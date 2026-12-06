@@ -10,6 +10,9 @@ import { CustomImage } from "../components/editor/extensions/image";
 import { LinkCard } from "../components/editor/extensions/link-card";
 import { LabelTag } from "../components/editor/extensions/label-tag";
 import { MarkdownPaste } from "../components/editor/extensions/markdown-paste";
+import { TaskMetaCommand } from "../components/editor/extensions/task-meta-command";
+import { NoteTitle } from "../components/editor/extensions/note-title";
+import { Highlight } from "../components/editor/extensions/highlight";
 import {
   SlashCommand,
   type SlashBridge,
@@ -19,6 +22,7 @@ export function useDocumentEditor(
   initialContent: string | JSONContent,
   slashBridge: SlashBridge,
   labelBridge: SlashBridge,
+  taskMetaBridge: SlashBridge,
 ) {
   return useEditor({
     extensions: [
@@ -42,6 +46,9 @@ export function useDocumentEditor(
       Markdown,
       MarkdownPaste,
       SlashCommand.configure({ bridge: slashBridge }),
+      TaskMetaCommand.configure({ bridge: taskMetaBridge }),
+      NoteTitle,
+      Highlight,
       Placeholder.configure({
         placeholder: "Write something, or type / for commands",
       }),

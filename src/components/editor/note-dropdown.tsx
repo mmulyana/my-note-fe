@@ -33,6 +33,7 @@ interface NoteDropdownProps {
     onMove: (target: MoveTarget | null) => Promise<void>;
   };
   folderLocked?: boolean;
+  folderAlways?: boolean;
   onAddSubNote?: () => void;
   onDelete?: () => void;
   onArchive?: () => void;
@@ -51,6 +52,7 @@ interface NoteDropdownProps {
 export function NoteDropdown({
   moveTo,
   folderLocked,
+  folderAlways,
   onAddSubNote,
   onDelete,
   onArchive,
@@ -70,7 +72,7 @@ export function NoteDropdown({
   const mainPanel = (
     <div className="w-1/2 shrink-0">
       {onFolderChange && (
-        <div className="md:hidden">
+        <div className={folderAlways ? undefined : "md:hidden"}>
           <FolderPicker
             variant="trigger"
             selectedId={folderId ?? null}

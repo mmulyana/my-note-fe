@@ -9,11 +9,7 @@ import {
 } from "@tabler/icons-react";
 import { FolderIcon } from "@/components/icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  TaskCheckbox,
-  TaskMeta,
-  TaskPriority,
-} from "@/components/editor/task-checkbox";
+import { TaskBadges, TaskCheckbox } from "@/components/editor/task-checkbox";
 import { useDocumentActions } from "@/hooks/use-document-actions";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { request } from "@/lib/api-client";
@@ -170,23 +166,22 @@ export function TodoNoteCard({ doc }: TodoNoteCardProps) {
                   toggle({ id: item.id, checked });
                 }}
               />
-              <TaskPriority priority={item.priority} />
             </div>
             <span
               className={cn(
-                "text-[15px] flex-1 min-w-0 leading-snug break-words line-clamp-1 transition-colors duration-200 ease-out",
-                item.checked && "line-through text-ink-3",
+                "text-[15px] flex-1 min-w-0 leading-snug break-words line-clamp-2 transition-colors duration-200 ease-out",
+                item.checked && "text-ink/40",
               )}
             >
               {item.text}
             </span>
-            <TaskMeta
-              checked={item.checked}
-              priority={item.priority}
-              deadline={item.deadline}
-              onChange={() => {}}
-              showActions={false}
-            />
+            <span className="flex-none pt-px">
+              <TaskBadges
+                priority={item.priority}
+                deadline={item.deadline}
+                checked={item.checked}
+              />
+            </span>
           </div>
           </div>
           </div>

@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { noteModalOpenAtom, noteViewAtom } from "@/store/document";
-import { IconMaximize } from "@tabler/icons-react";
+import { IconMaximize, IconPin, IconPinFilled } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import { EditorBody } from ".";
 import { useNoteEditor } from "./session";
-import { FolderPicker } from "./folder-picker";
-import { NoteActionsPill } from "./note-actions-pill";
+import { NoteDropdown } from "./note-dropdown";
 import { ParentCrumb, SubNotesCards, SubNotesToggle } from "./sub-notes";
 
 export function NoteModal() {
@@ -38,10 +37,10 @@ export function NoteModal() {
       className="main-layout fixed inset-0 z-50 flex justify-center bg-black/55 backdrop-blur-[3px] animate-[modal-backdrop-in_0.15s_cubic-bezier(0.23,1,0.32,1)] overflow-y-auto items-start pt-[max(48px,8vh)] px-4 pb-4"
       onMouseDown={note?.close}
     >
-      <div className="relative flex w-full max-w-200 flex-col">
+      <div className="relative flex w-full max-w-140 flex-col">
       <div
         data-shockwave-host
-        className="relative bg-surface animate-[modal-in_0.18s_cubic-bezier(0.23,1,0.32,1)] w-full rounded-[16px] border border-line-2 shadow-card-lg"
+        className="relative bg-surface animate-[modal-in_0.18s_cubic-bezier(0.23,1,0.32,1)] w-full rounded-[16px] shadow-card-lg"
         onMouseDown={(e) => e.stopPropagation()}
       >
         {note ? (
@@ -53,32 +52,40 @@ export function NoteModal() {
           )}
           aria-busy={note.switching}
         >
-        <header className="flex items-center gap-2 shrink-0 pt-3.5 pb-1 px-[18px]">
-          {note.doc.parent ? (
-            <ParentCrumb />
-          ) : (
-            <FolderPicker
-              selectedId={note.folderId}
-              onChange={note.onFolderChange}
-            />
-          )}
-          <span className="ml-auto min-w-0 truncate text-[11px] text-ink-3">
+        <header className="flex items-center gap-2 px-[18px] pt-[14px] pb-2.5">
+          {note.doc.parent && <ParentCrumb />}
+          <span className="min-w-0 truncate text-[11px] text-ink-3">
             {note.updatedText}
           </span>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="ml-auto flex items-center gap-1 shrink-0">
             <SubNotesToggle />
             <button
               type="button"
+              onClick={note.onPinned}
+              className={cn(
+                "grid place-items-center w-7 h-7 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink outline-none cursor-pointer",
+                note.doc.pinned && "text-amber-500 hover:text-amber-500 focus-visible:text-amber-500",
+              )}
+              aria-pressed={Boolean(note.doc.pinned)}
+              aria-label={note.doc.pinned ? "Unpin note" : "Pin note"}
+              title={note.doc.pinned ? "Unpin note" : "Pin note"}
+            >
+              {note.doc.pinned ? <IconPinFilled size={15} /> : <IconPin size={15} />}
+            </button>
+            <button
+              type="button"
               onClick={() => navigate(`/note/${note.doc.id}`)}
-              className="grid place-items-center w-7 h-7 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink outline-none"
+              className="grid place-items-center w-7 h-7 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink outline-none cursor-pointer"
               aria-label="Open as page"
               title="Open as page"
             >
               <IconMaximize size={15} />
             </button>
-            <NoteActionsPill
-              pinned={note.doc.pinned}
-              onPinned={note.onPinned}
+            <NoteDropdown
+              folderAlways
+              folderId={note.folderId}
+              onFolderChange={note.onFolderChange}
+              folderLocked={Boolean(note.doc.parent)}
               moveTo={
                 note.isNew
                   ? undefined
@@ -99,7 +106,7 @@ export function NoteModal() {
           </div>
         </header>
         <div>
-          <div className="flex flex-col gap-2.5 px-[24px] pt-2 pb-4">
+          <div className="flex flex-col gap-2.5 px-[18px] pt-0 pb-3.5">
             <EditorBody />
           </div>
         </div>
