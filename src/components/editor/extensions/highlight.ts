@@ -1,6 +1,6 @@
 import { Mark, mergeAttributes } from "@tiptap/core";
 
-export const HIGHLIGHT_COLORS = ["yellow", "green", "blue", "pink", "red"] as const;
+export const HIGHLIGHT_COLORS = ["yellow", "orange", "red", "green", "blue"] as const;
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 
 declare module "@tiptap/core" {
