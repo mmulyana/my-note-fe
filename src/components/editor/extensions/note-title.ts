@@ -44,7 +44,27 @@ export const NoteTitle = Extension.create<{ placeholder: string }>({
     return {
       Enter: ({ editor }) => {
         if (!inTitle(editor.state)) return false;
-        return editor.chain().splitBlock().setParagraph().run();
+        const { $from, empty } = editor.state.selection;
+        const next = editor.state.doc.maybeChild(1);
+        // note: reuse the empty line below the title, inserting one looks like a skipped line
+        if (
+          empty &&
+          $from.parentOffset === $from.parent.content.size &&
+          next?.type.name === "paragraph" &&
+          next.content.size === 0
+        ) {
+          return editor.commands.setTextSelection($from.after() + 1);
+        }
+        // note: not setParagraph(), it returns false here so the default Enter splits a second time
+        return editor
+          .chain()
+          .splitBlock()
+          .command(({ tr }) => {
+            const { from, to } = tr.selection;
+            tr.setBlockType(from, to, editor.schema.nodes.paragraph);
+            return true;
+          })
+          .run();
       },
     };
   },
