@@ -8,7 +8,7 @@ export function HomeViewControls() {
   const [arranging, setArranging] = useAtom(homeArrangeAtom);
 
   return (
-    <ButtonGroup className="mr-1 rounded-full border border-line-2 bg-surface">
+    <ButtonGroup className="glass mr-1 rounded-full">
       <ViewButtons
         view={view}
         onViewChange={setView}

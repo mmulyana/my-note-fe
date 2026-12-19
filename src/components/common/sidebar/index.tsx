@@ -1,15 +1,19 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { useAtom } from "jotai";
-import { memo, useEffect } from "react";
-import { IconLayoutSidebarFilled, IconSmartHome } from "@tabler/icons-react";
+import { memo, useEffect, useState, type ComponentType } from "react";
+import {
+  IconCircleCheck,
+  IconLayoutSidebar,
+  IconLayoutSidebarFilled,
+  IconPin,
+  IconSearch,
+} from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { mobileSidebarOpenAtom } from "@/store/topbar";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { useApi } from "@/hooks/use-api";
 import { urls } from "@/lib/urls";
 import type { Counts, IApi } from "@/lib/types";
+import { SearchDialog } from "@/components/common/search-dialog";
 import NewNoteButton from "./new-note-button";
 import FoldersWrapper from "./folders-wrapper";
 import LabelsWrapper from "./labels-wrapper";
@@ -20,23 +24,66 @@ import {
   TodoIcon,
 } from "@/components/icons";
 
-const navItems = [
-  { to: "/", label: "All Notes", icon: IconSmartHome },
-  { to: "/todos", label: "Todo", icon: TodoIcon },
-  { to: "/archive", label: "Archive", icon: ArchiveIcon },
-] as const;
-
-const countKeys: Record<(typeof navItems)[number]["to"], keyof Counts> = {
-  "/": "notes",
-  "/todos": "todos",
-  "/archive": "archive",
+type NavItem = {
+  to: string;
+  label: string;
+  count?: keyof Counts;
+  icon: ComponentType<{ className?: string }>;
+  activeColor: string;
 };
+
+const topItems: NavItem[] = [
+  { to: "/", label: "Notes", count: "notes", icon: AllNotesIcon, activeColor: "text-blue-600" },
+  { to: "/todos", label: "Task", count: "todos", icon: TodoIcon, activeColor: "text-teal-600" },
+];
+
+const pinnedItem: NavItem = {
+  to: "/pinned",
+  label: "Pinned",
+  icon: IconPin,
+  activeColor: "text-rose-600",
+};
+
+const allItem: NavItem = {
+  to: "/",
+  label: "All",
+  count: "notes",
+  icon: AllNotesIcon,
+  activeColor: "text-blue-600",
+};
+
+const archiveItem: NavItem = {
+  to: "/archive",
+  label: "Archive",
+  count: "archive",
+  icon: ArchiveIcon,
+  activeColor: "text-amber-600",
+};
+
+const taskAllItem: NavItem = {
+  to: "/todos",
+  label: "All",
+  count: "todos",
+  icon: TodoIcon,
+  activeColor: "text-teal-600",
+};
+
+const completedItem: NavItem = {
+  to: "/todos/completed",
+  label: "Completed",
+  icon: IconCircleCheck,
+  activeColor: "text-teal-600",
+};
+
+const noteItems = [allItem, pinnedItem, archiveItem];
+const taskItems = [taskAllItem, completedItem];
+
+const iconButton =
+  "h-8 w-8 flex items-center justify-center rounded-[8px] text-ink-2 transition-[color,transform,opacity] duration-150 hover:text-ink-1 hover:cursor-pointer active:scale-[0.94]";
 
 export const Sidebar = memo(function Sidebar() {
   const isMobile = useIsMobile();
-  const { pathname } = useLocation();
   const [sidebar, setSidebar] = useLocalStorage("sidebar", true);
-  const [mobileOpen, setMobileOpen] = useAtom(mobileSidebarOpenAtom);
 
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -45,20 +92,7 @@ export const Sidebar = memo(function Sidebar() {
     );
   }, [isMobile, sidebar]);
 
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname, setMobileOpen]);
-
-  if (isMobile) {
-    return (
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <SidebarNav sidebar onNavigate={() => setMobileOpen(false)} />
-        </SheetContent>
-      </Sheet>
-    );
-  }
+  if (isMobile) return null;
 
   return <SidebarNav sidebar={sidebar} onToggle={() => setSidebar(!sidebar)} />;
 });
@@ -66,10 +100,10 @@ export const Sidebar = memo(function Sidebar() {
 type SidebarNavProps = {
   sidebar: boolean;
   onToggle?: () => void;
-  onNavigate?: () => void;
 };
 
-function SidebarNav({ sidebar, onToggle, onNavigate }: SidebarNavProps) {
+function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
+  const onTasks = useLocation().pathname.startsWith("/todos");
   const { data: counts } = useApi<IApi<Counts>>({
     url: urls.NotesCounts,
     queryKey: ["notes", "counts"],
@@ -91,75 +125,76 @@ function SidebarNav({ sidebar, onToggle, onNavigate }: SidebarNavProps) {
           onToggle && (sidebar ? "w-64 sidebar-reveal" : "w-fit"),
         )}
       >
-        <div
-          className={cn(
-            "flex h-12 flex-none justify-between items-center group px-2.5",
-            sidebar ? "w-full" : "w-fit",
-          )}
-        >
-          <div
-            className={cn(
-              "flex gap-1.5 items-center flex-nowrap",
-              sidebar && "pl-1 sidebar-logo-enter",
-              !sidebar && "h-8 w-8 flex justify-center items-center",
+        {sidebar ? (
+          <div className="flex h-12 flex-none w-full items-center gap-2 px-2.5 sidebar-logo-enter">
+            <AppLogoIcon className="ml-1 shrink-0" size={20} />
+            <div className="ml-auto flex items-center gap-0.5">
+              <SidebarSearch />
+            {onToggle && (
+              <button
+                onClick={onToggle}
+                aria-label="Collapse sidebar"
+                className={iconButton}
+              >
+                <IconLayoutSidebar size={18} />
+              </button>
             )}
-          >
-            <AppLogoIcon className="shrink-0" size={20} />
-            {sidebar && (
-              <p className="text-sm font-semibold text-nowrap text-ink">
-                My Note
-              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="group flex h-12 w-fit flex-none items-center px-2.5">
+            <div className="flex h-8 w-8 items-center justify-center">
+              <AppLogoIcon className="shrink-0" size={20} />
+            </div>
+            {onToggle && (
+              <button
+                onClick={onToggle}
+                aria-label="Expand sidebar"
+                className={cn(
+                  iconButton,
+                  "absolute bg-surface-2 opacity-0 group-hover:opacity-100",
+                )}
+              >
+                <IconLayoutSidebarFilled width={18} height={18} />
+              </button>
             )}
           </div>
-          {onToggle && (
-            <button
-              onClick={onToggle}
-              className={cn(
-                "h-8 w-8 justify-center flex items-center text-ink-2 hover:text-ink-1 rounded-[8px] transition-[color,transform,opacity] duration-150 active:scale-[0.94] hover:cursor-pointer",
-                !sidebar &&
-                  "bg-surface-2 absolute opacity-0 group-hover:opacity-100",
-              )}
-            >
-              <IconLayoutSidebarFilled width={18} height={18} />
-            </button>
-          )}
-        </div>
+        )}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5">
         <div className={cn("flex-none", sidebar && "sidebar-content-enter")}>
+          <div
+            className={cn(
+              "mt-1 flex gap-1",
+              sidebar ? "flex-row" : "flex-col",
+            )}
+          >
+            {!sidebar && <NewNoteButton sidebar={false} />}
+            {topItems.map((item) => (
+              <TopLink
+                key={item.to}
+                item={item}
+                sidebar={sidebar}
+                active={item.to === "/" ? !onTasks : undefined}
+              />
+            ))}
+          </div>
+          {sidebar && (
+            <div className="mt-2">
+              <NewNoteButton sidebar />
+            </div>
+          )}
           <div className="mt-2 flex flex-col gap-1">
-            <NewNoteButton sidebar={sidebar} />
-            {navItems.map(({ to, label, icon: Icon }) => {
-              const count = counts?.data?.[countKeys[to]] ?? 0;
-              return (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end
-                  onClick={onNavigate}
-                  className={cn("flex w-full", !sidebar && "w-8")}
-                >
-                  {({ isActive }) => (
-                    <span
-                      className={cn(
-                        "flex items-center flex-nowrap text-nowrap gap-2 h-8 px-2 text-sm font-medium w-full rounded-full pr-4",
-                        isActive
-                          ? "text-ink font-semibold bg-line/60"
-                          : "text-ink/60 hover:text-ink",
-                        !sidebar && "justify-center px-0 gap-0 h-8 w-8",
-                      )}
-                    >
-                      {renderNavIcon(to, Icon, isActive)}
-                      {sidebar && label}
-                      {sidebar && +count > 0 && (
-                        <span className="ml-auto text-xs font-normal text-ink-3 tabular-nums">
-                          {+count}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </NavLink>
-              );
-            })}
+            {(onTasks ? taskItems : noteItems).slice(sidebar ? 0 : 1).map(
+              (item) => (
+                <TopLink
+                  key={item.to}
+                  item={item}
+                  sidebar={sidebar}
+                  count={item.count ? Number(counts?.data?.[item.count] ?? 0) : 0}
+                  wide
+                />
+              ),
+            )}
           </div>
         </div>
         <div
@@ -168,8 +203,12 @@ function SidebarNav({ sidebar, onToggle, onNavigate }: SidebarNavProps) {
             sidebar && "sidebar-folders-enter",
           )}
         >
-          <FoldersWrapper sidebar={sidebar} />
-          <LabelsWrapper sidebar={sidebar} onNavigate={onNavigate} />
+          {!onTasks && (
+            <>
+              <FoldersWrapper sidebar={sidebar} />
+              <LabelsWrapper sidebar={sidebar} />
+            </>
+          )}
         </div>
         </div>
       </nav>
@@ -177,31 +216,85 @@ function SidebarNav({ sidebar, onToggle, onNavigate }: SidebarNavProps) {
   );
 }
 
-function renderNavIcon(
-  to: (typeof navItems)[number]["to"],
-  Icon: (typeof navItems)[number]["icon"],
-  isActive: boolean,
-) {
-  switch (to) {
-    case "/":
-      return (
-        <AllNotesIcon
-          className={cn("shrink-0 w-4.5 h-4.5", isActive && "text-blue-600")}
-        />
-      );
-    case "/todos":
-      return (
-        <TodoIcon
-          className={cn("shrink-0 w-4.5 h-4.5", isActive && "text-teal-600")}
-        />
-      );
-    case "/archive":
-      return (
-        <ArchiveIcon
-          className={cn("shrink-0 w-4.5 h-4.5", isActive && "text-amber-600")}
-        />
-      );
-    default:
-      return <Icon className="shrink-0" />;
-  }
+function SidebarSearch() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Search notes"
+        title="Search (Ctrl+K)"
+        className={iconButton}
+      >
+        <IconSearch size={18} />
+      </button>
+      <SearchDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+type TopLinkProps = {
+  item: NavItem;
+  sidebar: boolean;
+  count?: number;
+  wide?: boolean;
+  active?: boolean;
+};
+
+function TopLink({
+  item,
+  sidebar,
+  count = 0,
+  wide,
+  active,
+}: TopLinkProps) {
+  const { to, label, icon: Icon, activeColor } = item;
+  return (
+    <NavLink
+      to={to}
+      end
+      aria-label={label}
+      className={cn("flex", wide && sidebar && "w-full")}
+    >
+      {({ isActive: routeActive }) => {
+        const isActive = active ?? routeActive;
+        const showLabel = sidebar && (wide || isActive);
+        return (
+          <span
+            className={cn(
+              "flex h-8 items-center gap-2 rounded-full px-2 text-sm font-medium text-nowrap transition-colors duration-150",
+              isActive
+                ? "bg-line/60 font-semibold text-ink"
+                : "text-ink/60 hover:bg-line/60 hover:text-ink",
+              (!sidebar || (!wide && !isActive)) && "w-8 justify-center px-0",
+              !sidebar && "gap-0",
+              wide && sidebar && "w-full pr-4",
+              !wide && showLabel && "pr-3",
+            )}
+          >
+            <Icon className={cn("h-4.5 w-4.5 shrink-0", isActive && activeColor)} />
+            {showLabel && label}
+            {wide && sidebar && count > 0 && (
+              <span className="ml-auto text-xs font-normal text-ink-3 tabular-nums">
+                {count}
+              </span>
+            )}
+          </span>
+        );
+      }}
+    </NavLink>
+  );
 }

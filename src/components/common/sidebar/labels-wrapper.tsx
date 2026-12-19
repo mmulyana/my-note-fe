@@ -9,10 +9,9 @@ type Label = { id: string; name: string; noteCount: number };
 
 type Props = {
   sidebar: boolean;
-  onNavigate?: () => void;
 };
 
-export default function LabelsWrapper({ sidebar, onNavigate }: Props) {
+export default function LabelsWrapper({ sidebar }: Props) {
   const { data } = useApi<IApi<Label[]>>({
     url: urls.Labels,
     queryKey: ["labels"],
@@ -34,7 +33,6 @@ export default function LabelsWrapper({ sidebar, onNavigate }: Props) {
           <NavLink
             key={label.id}
             to={`/label/${encodeURIComponent(label.name)}`}
-            onClick={onNavigate}
             className={cn(
               "flex items-center gap-0.5 h-6 max-w-full pl-1.5 pr-2 rounded-full text-xs font-medium transition-[background,color] duration-150",
               "bg-line/60",

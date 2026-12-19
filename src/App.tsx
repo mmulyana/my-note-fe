@@ -14,6 +14,7 @@ import NotePage from "@/pages/note-page";
 import FolderPage from "./pages/folder-page";
 import FoldersPage from "./pages/folders-page";
 import ArchivePage from "./pages/archive-page";
+import PinnedPage from "./pages/pinned-page";
 import NotFoundPage from "./pages/not-found-page";
 
 const router = createBrowserRouter([
@@ -36,8 +37,10 @@ const router = createBrowserRouter([
           { path: "folder/:id", element: <FolderPage /> },
           { path: "note/:id", element: <NotePage /> },
           { path: "todos", element: <TodosPage /> },
+          { path: "todos/completed", element: <TodosPage completed /> },
           { path: "trash", element: <TrashPage /> },
           { path: "archive", element: <ArchivePage /> },
+          { path: "pinned", element: <PinnedPage /> },
         ],
       },
     ],
