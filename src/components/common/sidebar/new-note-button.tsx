@@ -1,10 +1,6 @@
 import { IconChevronDown, IconFile, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-} from "@/components/ui/button-group";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -14,10 +10,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useDocumentActions } from "@/hooks/use-document-actions";
 import { NOTE_TEMPLATES } from "@/lib/note-templates";
-import { cn } from "@/lib/utils";
-
-const soft =
-  "text-ink hover:text-ink aria-expanded:text-ink hover:bg-black/6 aria-expanded:bg-black/6 dark:text-white dark:hover:text-white dark:aria-expanded:text-white dark:hover:bg-white/10 dark:aria-expanded:bg-white/10";
 
 export default function NewNoteButton({ sidebar }: { sidebar: boolean }) {
   const { openNew, openNewWith } = useDocumentActions();
@@ -66,34 +58,27 @@ export default function NewNoteButton({ sidebar }: { sidebar: boolean }) {
   }
 
   return (
-    <ButtonGroup className="mb-px w-full rounded-full dark:bg-[#18191D] [&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-full! bg-white">
-      <Button
-        variant="ghost"
+    <div className="flex h-8 w-full items-center rounded-full text-ink/60 transition-colors hover:bg-line/60 hover:text-ink max-md:h-10">
+      <button
+        type="button"
         onClick={openNew}
-        className={cn(
-          soft,
-          "flex-1 pr-8 justify-start items-center pl-[7px] rounded-l-full max-md:h-10 max-md:text-[15px]",
-        )}
+        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 pl-2 text-sm font-medium text-nowrap max-md:text-[15px]"
       >
-        <div className="shrink-0 w-4.5 h-4.5 flex justify-center items-center">
-          <IconPlus size={18} />
-        </div>
-        New
-      </Button>
-      <ButtonGroupSeparator className="bg-line-2 data-vertical:h-5 data-vertical:self-center" />
+        <IconPlus className="h-4.5 w-4.5 shrink-0" />
+        New note
+      </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
+            type="button"
             aria-label="New note from template"
-            className={cn(soft, "w-11 max-md:h-10 max-md:w-12")}
+            className="mr-1 grid h-6 w-6 flex-none cursor-pointer place-items-center rounded-full text-ink-3 transition-colors hover:bg-line hover:text-ink aria-expanded:bg-line aria-expanded:text-ink"
           >
-            <IconChevronDown className="max-md:size-5" />
-          </Button>
+            <IconChevronDown size={13} />
+          </button>
         </DropdownMenuTrigger>
         {menu}
       </DropdownMenu>
-    </ButtonGroup>
+    </div>
   );
 }

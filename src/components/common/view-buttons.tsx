@@ -51,7 +51,7 @@ export function ViewButtons({
               triggerClass,
               i === 0 && "rounded-l-full",
               i === VIEWS.length - 1 && !hasReorder && last && "rounded-r-full",
-              view === value && cn(triggerActiveClass, "bg-surface-2"),
+              view === value && cn(triggerActiveClass, "bg-ink/10"),
             )}
           >
             <Icon size={18} className="max-md:size-5" />
@@ -70,7 +70,7 @@ export function ViewButtons({
             className={cn(
               triggerClass,
               last && "rounded-r-full",
-              arranging && "bg-surface-2 text-brand",
+              arranging && "bg-ink/10 text-brand",
             )}
           >
             <IconArrowsMove size={18} className="max-md:size-5" />

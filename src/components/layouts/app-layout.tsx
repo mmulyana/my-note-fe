@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { useAtomValue } from "jotai";
-import { NewNoteFab } from "@/components/common/new-note-fab";
+import { MobileTabBar } from "@/components/common/mobile-tab-bar";
 import { NoteModal } from "@/components/editor/note-modal";
 import { Sidebar } from "@/components/common/sidebar";
 import { EditorSession } from "@/components/editor";
@@ -18,7 +18,7 @@ export default function AppLayout() {
       <MainContent />
       {editingDoc && <EditorSession key={editingDoc.id} doc={editingDoc} />}
       {!isMobile && <NoteModal />}
-      <NewNoteFab />
+      {isMobile && <MobileTabBar />}
     </div>
   );
 }
@@ -26,9 +26,8 @@ export default function AppLayout() {
 function MainContent() {
   return (
     <div className="relative flex flex-1 flex-col min-w-0 overflow-hidden">
-      {/* note: the sticky Topbar lives inside the scroller so it shares the content's padding and scrollbar */}
-      <main className="main-layout relative flex-1 px-4 pb-20 md:pb-1 overflow-y-auto min-w-0">
-        <Topbar />
+      <Topbar />
+      <main className="main-layout relative flex-1 px-4 pt-14 pb-28 md:pb-1 max-lg:pt-15 overflow-y-auto min-w-0">
         <Outlet />
       </main>
     </div>

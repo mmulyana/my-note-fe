@@ -39,7 +39,7 @@ const ORDER_LABELS: Record<TodoSortKey, Record<SortOrder, string>> = {
 
 // note: same md breakpoint as the avatar trigger and useIsMobile(), so every topbar control grows together on touch screens
 export const triggerClass =
-  "relative inline-flex h-8 w-9 max-md:h-10 max-md:w-11 items-center justify-center text-ink-3 transition-[color,background-color] duration-150 hover:bg-surface-2 hover:text-ink cursor-pointer";
+  "relative inline-flex h-8 w-9 max-md:h-10 max-md:w-11 items-center justify-center text-ink-3 transition-[color,background-color] duration-150 hover:bg-ink/8 hover:text-ink cursor-pointer";
 
 export const triggerActiveClass = "text-ink";
 
@@ -95,7 +95,7 @@ export function OptionRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink cursor-pointer"
+      className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] text-ink-2 transition-colors hover:bg-ink/8 hover:text-ink cursor-pointer"
     >
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {checked && <IconCheck size={15} className="flex-none text-brand" />}
@@ -115,7 +115,7 @@ function ClearButton({
       <button
         type="button"
         onClick={onClick}
-        className="w-full rounded-[8px] px-2.5 py-2 text-left text-[13px] text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink cursor-pointer"
+        className="w-full rounded-[8px] px-2.5 py-2 text-left text-[13px] text-ink-3 transition-colors hover:bg-ink/8 hover:text-ink cursor-pointer"
       >
         {label}
       </button>
@@ -147,7 +147,7 @@ export function TodoFilterSortGroup({
   onSortChange: (sort: TodoSort) => void;
 }) {
   return (
-    <ButtonGroup className="mr-1 rounded-full border border-line-2 bg-surface">
+    <ButtonGroup className="glass mr-1 rounded-full">
       {view && onViewChange && (
         <>
           <ViewButtons view={view} onViewChange={onViewChange} />
@@ -223,7 +223,7 @@ function TodoFilterMenu({
                 type="button"
                 onClick={() => setView("root")}
                 aria-label="Back"
-                className="grid h-6 w-6 place-items-center rounded-[6px] text-ink-3 hover:bg-surface-2 hover:text-ink cursor-pointer"
+                className="grid h-6 w-6 place-items-center rounded-[6px] text-ink-3 hover:bg-ink/8 hover:text-ink cursor-pointer"
               >
                 <IconChevronLeft size={16} />
               </button>
@@ -240,7 +240,7 @@ function TodoFilterMenu({
               type="button"
               onClick={close}
               aria-label="Close"
-              className="grid h-6 w-6 place-items-center rounded-[6px] text-ink-3 hover:bg-surface-2 hover:text-ink cursor-pointer"
+              className="grid h-6 w-6 place-items-center rounded-[6px] text-ink-3 hover:bg-ink/8 hover:text-ink cursor-pointer"
             >
               <IconX size={15} />
             </button>
@@ -253,7 +253,7 @@ function TodoFilterMenu({
                   key={row.view}
                   type="button"
                   onClick={() => setView(row.view)}
-                  className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink cursor-pointer"
+                  className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[13px] text-ink-2 transition-colors hover:bg-ink/8 hover:text-ink cursor-pointer"
                 >
                   <span className="flex-1">{row.label}</span>
                   {row.count > 0 && <Badge>{row.count}</Badge>}

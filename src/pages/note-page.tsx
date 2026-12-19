@@ -117,7 +117,7 @@ export default function NotePage() {
             onClick={goBack}
             className={cn(
               triggerClass,
-              "w-[34px] h-[34px] max-md:w-[42px] max-md:h-[42px] flex-none rounded-full border border-line-2 bg-surface outline-none focus-visible:bg-surface-2 focus-visible:text-ink",
+              "w-[34px] h-[34px] max-md:w-[42px] max-md:h-[42px] flex-none glass rounded-full outline-none focus-visible:bg-ink/8 focus-visible:text-ink",
             )}
             aria-label="Back"
             title="Back"

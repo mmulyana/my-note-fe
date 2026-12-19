@@ -22,7 +22,7 @@ import {
 import { TodoFilterSortGroup } from "@/components/common/todo-filter-menu";
 import { TodoNoteCard } from "@/components/editor/todo-note-card";
 
-export default function TodosPage() {
+export default function TodosPage({ completed = false }: { completed?: boolean }) {
   const actionsSlot = useAtomValue(topbarActionsSlotAtom);
   const [filters, setFilters] = useLocalStorage<TodoFilters>(
     "todos-filters",
@@ -38,7 +38,10 @@ export default function TodosPage() {
   // note: the column count follows the viewport like the home page; todo cards stay single-column on mobile
   const effectiveColumns = isMobile ? 1 : responsiveColumns;
 
-  const params = todoFilterParams(filters, sort);
+  const params = {
+    ...todoFilterParams(filters, sort),
+    ...(completed && { todoStatus: "done" }),
+  };
   const { data } = useApi<IApi<Notes[]>>({
     url: buildQuery(urls.Notes, { hasTodo: true, ...params }),
     queryKey: ["notes", { hasTodo: true, ...params }],

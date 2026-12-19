@@ -12,7 +12,7 @@ type NoteActionsPillProps = Omit<ComponentProps<typeof NoteDropdown>, "className
 
 export function NoteActionsPill({ pinned, onPinned, ...dropdownProps }: NoteActionsPillProps) {
   return (
-    <ButtonGroup className="rounded-full border border-line-2 bg-surface">
+    <ButtonGroup className="glass rounded-full">
       <button
         type="button"
         onClick={onPinned}
