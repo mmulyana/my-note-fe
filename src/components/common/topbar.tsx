@@ -12,8 +12,8 @@ export function Topbar() {
     pathname.startsWith("/folder/") || pathname.startsWith("/note/");
 
   return (
-    <header className="sticky top-0 z-30 mb-2 flex h-12 flex-none items-center gap-3.5 max-lg:h-[64px] max-lg:-mb-1 max-lg:pt-2 justify-between bg-linear-to-b from-bg via-bg/82 via-65% to-transparent">
-      <div className="flex min-w-0 items-center gap-1.5">
+    <header className="absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-3.5 px-4 max-lg:h-[64px] max-lg:pt-2 justify-between bg-linear-to-b from-bg via-bg/82 via-65% to-transparent">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
         {usesTitleSlot ? (
           <div
             ref={setTitleSlot}
@@ -25,7 +25,7 @@ export function Topbar() {
           </h1>
         )}
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         {pathname === "/" && <HomeViewControls />}
         <div ref={setActionsSlot} className="flex items-center" />
         <AccountMenu />
