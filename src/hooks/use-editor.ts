@@ -12,6 +12,7 @@ import { LabelTag } from "../components/editor/extensions/label-tag";
 import { MarkdownPaste } from "../components/editor/extensions/markdown-paste";
 import { TaskMetaCommand } from "../components/editor/extensions/task-meta-command";
 import { NoteTitle } from "../components/editor/extensions/note-title";
+import { BlockId } from "../components/editor/extensions/block-id";
 import { Highlight } from "../components/editor/extensions/highlight";
 import {
   SlashCommand,
@@ -23,6 +24,7 @@ export function useDocumentEditor(
   slashBridge: SlashBridge,
   labelBridge: SlashBridge,
   taskMetaBridge: SlashBridge,
+  editable = true,
 ) {
   return useEditor({
     extensions: [
@@ -48,12 +50,14 @@ export function useDocumentEditor(
       SlashCommand.configure({ bridge: slashBridge }),
       TaskMetaCommand.configure({ bridge: taskMetaBridge }),
       NoteTitle,
+      BlockId,
       Highlight,
       Placeholder.configure({
         placeholder: "Write something, or type / for commands",
       }),
     ],
     content: initialContent,
+    editable,
     immediatelyRender: false,
     editorProps: {
       // horizontal padding comes from the modal (.modal-pad); keep a min height

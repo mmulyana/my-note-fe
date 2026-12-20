@@ -1417,6 +1417,8 @@ textarea {
     scrollbar-color: var(--line-2) transparent;
 }
 .main-layout {
+    /* note: ruang scrollbar selalu disediakan di kedua sisi, jadi konten di tengah tidak bergeser saat halaman mulai bisa di-scroll (mis. membuka sub-todo) */
+    scrollbar-gutter: stable both-edges;
     /* note: dark theme only, scrollbar track uses the card color */
     scrollbar-color: var(--line-2) var(--surface);
 }

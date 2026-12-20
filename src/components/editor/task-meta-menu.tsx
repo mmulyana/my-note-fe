@@ -181,7 +181,7 @@ export function TaskMetaMenu({ editor, state, keyHandlerRef }: TaskMetaMenuProps
   );
 }
 
-function PickerShell({
+export function PickerShell({
   rect,
   width,
   onClose,
@@ -205,7 +205,9 @@ function PickerShell({
   return createPortal(
     <div
       ref={ref}
-      className="fixed z-60 rounded-xl border border-line-2 bg-surface shadow-card-lg"
+      data-picker-shell
+      // note: dialog modal memberi body pointer-events none, jadi picker di portal harus mengaktifkannya lagi
+      className="pointer-events-auto fixed z-60 rounded-xl border border-line-2 bg-surface shadow-card-lg"
       style={{ ...place(rect, width), width }}
     >
       {children}
@@ -214,7 +216,7 @@ function PickerShell({
   );
 }
 
-function PriorityList({
+export function PriorityList({
   value,
   onPick,
   onCancel,

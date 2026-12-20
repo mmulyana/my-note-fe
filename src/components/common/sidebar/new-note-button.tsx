@@ -11,7 +11,12 @@ import {
 import { useDocumentActions } from "@/hooks/use-document-actions";
 import { NOTE_TEMPLATES } from "@/lib/note-templates";
 
-export default function NewNoteButton({ sidebar }: { sidebar: boolean }) {
+interface NewNoteButtonProps {
+  sidebar: boolean;
+  triggerClassName?: string;
+}
+
+export default function NewNoteButton({ sidebar, triggerClassName }: NewNoteButtonProps) {
   const { openNew, openNewWith } = useDocumentActions();
 
   const menu = (
@@ -43,14 +48,20 @@ export default function NewNoteButton({ sidebar }: { sidebar: boolean }) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="New note"
-            className="rounded-md text-ink hover:bg-surface-hi"
-          >
-            <IconPlus />
-          </Button>
+          {triggerClassName ? (
+            <button type="button" aria-label="New note" className={triggerClassName}>
+              <IconPlus size={18} />
+            </button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="New note"
+              className="rounded-md text-ink hover:bg-surface-hi"
+            >
+              <IconPlus />
+            </Button>
+          )}
         </DropdownMenuTrigger>
         {menu}
       </DropdownMenu>

@@ -12,7 +12,7 @@ export function Topbar() {
     pathname.startsWith("/folder/") || pathname.startsWith("/note/");
 
   return (
-    <header className="absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-3.5 px-4 max-lg:h-[64px] max-lg:pt-2 justify-between bg-linear-to-b from-bg via-bg/82 via-65% to-transparent">
+    <header className="absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-3.5 pl-3.5 pr-[22px] max-lg:h-[64px] max-lg:pt-2 justify-between bg-linear-to-b from-bg via-bg/82 via-65% to-transparent">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         {usesTitleSlot ? (
           <div
@@ -26,8 +26,11 @@ export function Topbar() {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        {pathname === "/" && <HomeViewControls />}
-        <div ref={setActionsSlot} className="flex items-center" />
+        {/* note: opacity di wrapper mematikan backdrop-filter anak (blur glass hilang), jadi hanya ikon yang dipudarkan */}
+        <div className="flex items-center [&_svg]:opacity-75">
+          {pathname === "/" && <HomeViewControls />}
+          <div ref={setActionsSlot} className="flex items-center" />
+        </div>
         <AccountMenu />
       </div>
     </header>

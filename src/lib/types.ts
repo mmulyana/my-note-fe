@@ -13,6 +13,17 @@ export type NoteTodoItem = {
 
 export type NoteRef = { id: string; title: string };
 
+export type TodoListItem = NoteTodoItem & {
+  noteId: string | null;
+  note?: { id: string; title: string; secret: boolean };
+  childCount?: number;
+  childDone?: number;
+};
+
+export interface IApiPaged<T> extends IApi<T> {
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
 export type Notes = {
   id: string;
   parentId?: string | null;
@@ -210,9 +221,26 @@ export interface NoteFlags {
   secret?: boolean;
 }
 
+export interface BlockPayload {
+  id: string;
+  type: string;
+  attributes: Record<string, unknown>;
+  content: JSONContent[];
+  afterId?: string;
+}
+
+export interface BlockRow extends BlockPayload {
+  position: number;
+}
+
+export interface BlockDiff {
+  added: BlockPayload[];
+  updated: BlockPayload[];
+  removed: string[];
+}
+
 export interface DocumentPayload {
-  content: string;
-  contentJson: JSONContent;
+  blockDiff: BlockDiff;
   preview: string;
   todos: TodoPayload[];
   todoDiff?: TodoDiff;
@@ -233,6 +261,8 @@ export interface DocItem {
   content: string;
   contentJson?: JSONContent | null;
   contentVersion?: number;
+  blockIds?: string[];
+  blocksCursor?: number | null;
   preview: string;
   cover?: string;
   coverStyle?: CoverStyle;
@@ -293,6 +323,8 @@ export interface NoteDetail {
   content: string;
   contentJson?: JSONContent | null;
   contentVersion?: number;
+  blocks?: BlockRow[];
+  hasMore?: boolean;
   todos: unknown[];
   labels: { id: string; userId: string; name: string }[];
   folderId?: string | null;
@@ -303,4 +335,10 @@ export interface NoteDetail {
   pinned?: boolean;
   archived?: boolean;
   coverStyle?: CoverStyle;
+}
+
+export interface BlocksPage {
+  blocks: BlockRow[];
+  hasMore: boolean;
+  nextCursor: number | null;
 }

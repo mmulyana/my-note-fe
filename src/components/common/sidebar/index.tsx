@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { memo, useEffect, useState, type ComponentType } from "react";
+import { memo, useEffect, useRef, useState, type ComponentType } from "react";
 import {
   IconCircleCheck,
   IconLayoutSidebar,
@@ -86,11 +86,8 @@ export const Sidebar = memo(function Sidebar() {
   const [sidebar, setSidebar] = useLocalStorage("sidebar", true);
 
   useEffect(() => {
-    document.documentElement.style.setProperty(
-      "--app-sidebar-width",
-      isMobile ? "0px" : sidebar ? "16rem" : "3.75rem",
-    );
-  }, [isMobile, sidebar]);
+    if (isMobile) document.documentElement.style.setProperty("--app-sidebar-width", "0px");
+  }, [isMobile]);
 
   if (isMobile) return null;
 
@@ -109,8 +106,27 @@ function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
     queryKey: ["notes", "counts"],
   });
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const desktop = Boolean(onToggle);
+
+  // note: lebar diukur dari elemennya, bukan konstanta, karena sidebar yang diciutkan lebarnya mengikuti isi; halaman yang memakai --app-sidebar-width ikut bergeser kalau angkanya meleset
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !desktop) return;
+    const publish = () =>
+      document.documentElement.style.setProperty(
+        "--app-sidebar-width",
+        `${el.getBoundingClientRect().width}px`,
+      );
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [desktop]);
+
   return (
     <div
+      ref={rootRef}
       className={cn(
         "h-full max-lg:pt-2",
         onToggle && "flex-none",
@@ -130,6 +146,7 @@ function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
             <AppLogoIcon className="ml-1 shrink-0" size={20} />
             <div className="ml-auto flex items-center gap-0.5">
               <SidebarSearch />
+              <NewNoteButton sidebar={false} triggerClassName={iconButton} />
             {onToggle && (
               <button
                 onClick={onToggle}
@@ -174,15 +191,11 @@ function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
                 key={item.to}
                 item={item}
                 sidebar={sidebar}
-                active={item.to === "/" ? !onTasks : undefined}
+                // note: tab atas adalah penanda modul yang aktif, bukan link ke satu halaman, jadi tetap aktif di sub-halaman seperti /todos/completed
+                active={item.to === "/" ? !onTasks : onTasks}
               />
             ))}
           </div>
-          {sidebar && (
-            <div className="mt-2">
-              <NewNoteButton sidebar />
-            </div>
-          )}
           <div className="mt-2 flex flex-col gap-1">
             {(onTasks ? taskItems : noteItems).slice(sidebar ? 0 : 1).map(
               (item) => (
@@ -271,22 +284,35 @@ function TopLink({
     >
       {({ isActive: routeActive }) => {
         const isActive = active ?? routeActive;
+        const animated = sidebar && !wide;
         const showLabel = sidebar && (wide || isActive);
         return (
           <span
             className={cn(
-              "flex h-8 items-center gap-2 rounded-full px-2 text-sm font-medium text-nowrap transition-colors duration-150",
+              "flex h-8 items-center rounded-full text-sm font-medium text-nowrap transition-[background-color,color,padding] duration-200",
               isActive
                 ? "bg-line/60 font-semibold text-ink"
                 : "text-ink/60 hover:bg-line/60 hover:text-ink",
-              (!sidebar || (!wide && !isActive)) && "w-8 justify-center px-0",
-              !sidebar && "gap-0",
-              wide && sidebar && "w-full pr-4",
-              !wide && showLabel && "pr-3",
+              animated
+                ? cn("px-[7px]", isActive && "pr-3")
+                : cn("gap-2 px-2", !sidebar && "w-8 justify-center gap-0 px-0", wide && sidebar && "w-full pr-4"),
             )}
           >
             <Icon className={cn("h-4.5 w-4.5 shrink-0", isActive && activeColor)} />
-            {showLabel && label}
+            {animated ? (
+              // note: grid 0fr ke 1fr menganimasikan lebar sesuai isi teks; max-width tidak bisa karena batasnya jauh di atas lebar teks, jadi animasinya terasa tidak simetris
+              <span
+                aria-hidden={!isActive}
+                className={cn(
+                  "grid transition-[grid-template-columns,opacity,margin] duration-200",
+                  isActive ? "ml-2 grid-cols-[1fr] opacity-100" : "ml-0 grid-cols-[0fr] opacity-0",
+                )}
+              >
+                <span className="min-w-0 overflow-hidden">{label}</span>
+              </span>
+            ) : (
+              showLabel && label
+            )}
             {wide && sidebar && count > 0 && (
               <span className="ml-auto text-xs font-normal text-ink-3 tabular-nums">
                 {count}

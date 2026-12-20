@@ -65,7 +65,7 @@ export default function DocumentEditorPage() {
   };
 
   return (
-    <div className="w-full max-md:pt-2">
+    <div className="w-full pr-[7px] max-md:pt-2">
       <SelectionBar />
       {!searching && <GroupWithNotes />}
       {docs.length > 0 ? (

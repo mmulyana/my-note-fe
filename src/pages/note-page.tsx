@@ -70,8 +70,16 @@ export default function NotePage() {
       if (!current) return;
       const docId = current.doc.id;
       const finalContent: FinalContent = current.editor
-        ? { html: current.editor.getHTML(), json: current.editor.getJSON() }
-        : { html: current.doc.content, json: current.doc.contentJson ?? undefined };
+        ? {
+            html: current.editor.getHTML(),
+            json: current.editor.getJSON(),
+            incomplete: !current.editor.isEditable,
+          }
+        : {
+            html: current.doc.content,
+            json: current.doc.contentJson ?? undefined,
+            incomplete: current.doc.contentVersion === 3,
+          };
       setTimeout(() => {
         if (mountedRef.current) return;
         if (store.get(editingIdAtom) !== docId) return;
