@@ -5,12 +5,20 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconFilter,
+  IconLayoutList,
   IconX,
 } from "@tabler/icons-react";
 import {
   ButtonGroup,
   ButtonGroupSeparator,
 } from "@/components/ui/button-group";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useApi } from "@/hooks/use-api";
 import type { Folder, IApi } from "@/lib/types";
 import { urls } from "@/lib/urls";
@@ -20,12 +28,14 @@ import { ViewButtons } from "./view-buttons";
 import {
   DEFAULT_TODO_FILTERS,
   DEFAULT_TODO_SORT,
+  GROUP_OPTIONS,
   PRIORITY_OPTIONS,
   SORT_OPTIONS,
   STATUS_OPTIONS,
   activeFilterCount,
   folderFilterCount,
   type SortOrder,
+  type TodoGroupBy,
   type TodoFilters,
   type TodoSort,
   type TodoSortKey,
@@ -47,7 +57,7 @@ const markerClass =
   "absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-surface";
 
 export const panelClass =
-  "absolute right-0 top-full z-40 mt-1.5 overflow-hidden rounded-[12px] border border-line-2 bg-surface shadow-card-lg";
+  "absolute left-1/2 top-full z-40 -translate-x-1/2 mt-1.5 overflow-hidden rounded-[12px] border border-line-2 bg-surface shadow-card-lg";
 
 export function usePopover() {
   const [open, setOpen] = useState(false);
@@ -129,7 +139,7 @@ function toggle<T>(list: T[], value: T) {
     : [...list, value];
 }
 
-type FilterView = "root" | "folder" | "status" | "priority";
+type FilterView = "root" | "folder" | "status" | "priority" | "tags";
 
 export function TodoFilterSortGroup({
   view,
@@ -138,6 +148,8 @@ export function TodoFilterSortGroup({
   onFiltersChange,
   sort,
   onSortChange,
+  groupBy,
+  onGroupByChange,
 }: {
   view?: HomeView;
   onViewChange?: (view: HomeView) => void;
@@ -145,6 +157,8 @@ export function TodoFilterSortGroup({
   onFiltersChange: (filters: TodoFilters) => void;
   sort: TodoSort;
   onSortChange: (sort: TodoSort) => void;
+  groupBy?: TodoGroupBy;
+  onGroupByChange?: (groupBy: TodoGroupBy) => void;
 }) {
   return (
     <ButtonGroup className="glass mr-1 rounded-full">
@@ -155,6 +169,12 @@ export function TodoFilterSortGroup({
         </>
       )}
       <TodoFilterMenu filters={filters} onChange={onFiltersChange} />
+      {onGroupByChange && (
+        <>
+          <ButtonGroupSeparator className="bg-line-2 data-vertical:h-4 data-vertical:self-center" />
+          <TodoGroupMenu value={groupBy ?? null} onChange={onGroupByChange} />
+        </>
+      )}
       <ButtonGroupSeparator className="bg-line-2 data-vertical:h-4 data-vertical:self-center" />
       <TodoSortMenu sort={sort} onChange={onSortChange} />
     </ButtonGroup>
@@ -177,6 +197,12 @@ function TodoFilterMenu({
     enabled: open,
   });
   const folders = (data?.data ?? []).filter((f) => !f.isolated);
+  const { data: tagData } = useApi<IApi<{ name: string; count: number }[]>>({
+    url: urls.TodoTags,
+    queryKey: ["notes", "todo-tags"],
+    enabled: open,
+  });
+  const tagNames = (tagData?.data ?? []).filter((t) => t.count > 0 || filters.tags.includes(t.name)).map((t) => t.name);
 
   const activeCount = activeFilterCount(filters);
   const folderCount = folderFilterCount(filters);
@@ -191,12 +217,14 @@ function TodoFilterMenu({
     folder: "Folder",
     status: "Status",
     priority: "Priority",
+    tags: "Tags",
   }[view];
 
   const rows: { view: FilterView; label: string; count: number }[] = [
     { view: "folder", label: "Folder", count: folderCount },
     { view: "status", label: "Status", count: filters.status ? 1 : 0 },
     { view: "priority", label: "Priority", count: filters.priorities.length },
+    { view: "tags", label: "Tags", count: filters.tags.length },
   ];
 
   return (
@@ -216,7 +244,7 @@ function TodoFilterMenu({
         {activeCount > 0 && <span className={markerClass} />}
       </button>
       {open && (
-        <div className={cn(panelClass, "w-[260px]")}>
+        <div className={cn(panelClass, "w-[230px]")}>
           <div className="flex items-center gap-1 border-b border-line px-2 py-2">
             {view !== "root" && (
               <button
@@ -301,6 +329,22 @@ function TodoFilterMenu({
                 />
               ))}
 
+            {view === "tags" &&
+              (tagNames.length === 0 ? (
+                <div className="px-2.5 py-2 text-[13px] text-ink-3">No tags yet</div>
+              ) : (
+                tagNames.map((name) => (
+                  <OptionRow
+                    key={name}
+                    label={`#${name}`}
+                    checked={filters.tags.includes(name)}
+                    onClick={() =>
+                      onChange({ ...filters, tags: toggle(filters.tags, name) })
+                    }
+                  />
+                ))
+              ))}
+
             {view === "priority" &&
               PRIORITY_OPTIONS.map((o) => (
                 <OptionRow
@@ -326,6 +370,42 @@ function TodoFilterMenu({
         </div>
       )}
     </div>
+  );
+}
+
+function TodoGroupMenu({
+  value,
+  onChange,
+}: {
+  value: TodoGroupBy;
+  onChange: (groupBy: TodoGroupBy) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title="Group by"
+          aria-label="Group by"
+          className={cn(triggerClass, value && triggerActiveClass)}
+        >
+          <IconLayoutList size={18} className="max-md:size-5" />
+          {value && <span className={markerClass} />}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="w-[200px]">
+        <DropdownMenuLabel>Group by</DropdownMenuLabel>
+        {GROUP_OPTIONS.map((o) => (
+          <DropdownMenuCheckboxItem
+            key={o.value}
+            checked={value === o.value}
+            onCheckedChange={(checked) => onChange(checked ? o.value : null)}
+          >
+            {o.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -355,7 +435,7 @@ function TodoSortMenu({
         {sort.key && <span className={markerClass} />}
       </button>
       {open && (
-        <div className={cn(panelClass, "w-[220px]")}>
+        <div className={cn(panelClass, "w-[200px]")}>
           <div className="p-1.5">
             <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-3">
               Sort by

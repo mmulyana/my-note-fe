@@ -68,6 +68,7 @@ export function extractTodos(doc: JSONContent): TodoPayload[] {
         deadline: attrs.deadline ?? null,
         today: attrs.today ?? null,
         priority: normalizePriority(attrs.priority),
+        tags: normalizeTags(attrs.tags),
       });
     }
     node.content?.forEach(walk);
@@ -75,6 +76,12 @@ export function extractTodos(doc: JSONContent): TodoPayload[] {
 
   walk(doc);
   return todos;
+}
+
+function normalizeTags(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((t): t is string => typeof t === "string")
+    : [];
 }
 
 function normalizePriority(value: unknown): TodoPriority {
@@ -96,9 +103,13 @@ const FIELDS: TodoField[] = [
   "deadline",
   "priority",
   "today",
+  "tags",
 ];
 
 function sameValue(field: TodoField, a: TodoPayload, b: TodoPayload): boolean {
+  if (field === "tags") {
+    return a.tags.length === b.tags.length && a.tags.every((t, i) => t === b.tags[i]);
+  }
   return a[field] === b[field];
 }
 

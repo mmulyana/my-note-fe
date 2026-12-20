@@ -17,7 +17,7 @@ export function MobileNewTodoButton() {
         <IconPlus size={22} />
       </button>
       <TodoSheet open={open} onOpenChange={setOpen} title="New todo">
-        <TodoComposer menuAbove onCreated={() => setOpen(false)} />
+        <TodoComposer stacked menuAbove onCreated={() => setOpen(false)} />
       </TodoSheet>
     </>
   );

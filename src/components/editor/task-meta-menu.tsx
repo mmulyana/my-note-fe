@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IconCalendar, IconFlag } from "@tabler/icons-react";
+import { IconCalendar, IconCheck, IconFlag, IconTag } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/react";
 import { exitSuggestion } from "@tiptap/suggestion";
-import type { TodoPriority } from "@/lib/types";
+import { request } from "@/lib/api-client";
+import type { IApi, TodoPriority } from "@/lib/types";
+import { urls } from "@/lib/urls";
 import { cn } from "@/lib/utils";
 import type { SlashState } from "./extensions/slash-command";
 import {
   TaskMetaPluginKey,
   findTaskItemPos,
 } from "./extensions/task-meta-command";
+import { toLabelName } from "./extensions/label-tag";
 import { DatePicker } from "./date-picker";
 import { TaskPriority } from "./task-checkbox";
 
-type MetaKey = "deadline" | "priority";
+type MetaKey = "deadline" | "priority" | "tags";
 
 interface Command {
   key: MetaKey;
@@ -36,6 +40,7 @@ interface TaskMetaMenuProps {
 const COMMANDS: Command[] = [
   { key: "deadline", label: "deadline", icon: <IconCalendar size={15} /> },
   { key: "priority", label: "priority", icon: <IconFlag size={15} /> },
+  { key: "tags", label: "tags", icon: <IconTag size={15} /> },
 ];
 
 const PRIORITIES: { value: TodoPriority; label: string }[] = [
@@ -83,7 +88,10 @@ export function TaskMetaMenu({ editor, state, keyHandlerRef }: TaskMetaMenuProps
     editor.commands.focus();
   };
 
-  const apply = (attrs: { deadline?: string | null; priority?: TodoPriority }) => {
+  const apply = (
+    attrs: { deadline?: string | null; priority?: TodoPriority; tags?: string[] },
+    keepOpen = false,
+  ) => {
     if (!picker) return;
     const { taskPos } = picker;
     editor
@@ -96,7 +104,7 @@ export function TaskMetaMenu({ editor, state, keyHandlerRef }: TaskMetaMenuProps
         return true;
       })
       .run();
-    setPicker(null);
+    if (!keepOpen) setPicker(null);
   };
 
   keyHandlerRef.current = (event) => {
@@ -125,7 +133,13 @@ export function TaskMetaMenu({ editor, state, keyHandlerRef }: TaskMetaMenuProps
     const node = editor.state.doc.nodeAt(picker.taskPos);
     return (
       <PickerShell rect={picker.rect} width={picker.key === "deadline" ? 256 : MENU_W} onClose={closePicker}>
-        {picker.key === "deadline" ? (
+        {picker.key === "tags" ? (
+          <TagList
+            value={Array.isArray(node?.attrs.tags) ? (node?.attrs.tags as string[]) : []}
+            onChange={(tags) => apply({ tags }, true)}
+            onCancel={closePicker}
+          />
+        ) : picker.key === "deadline" ? (
           <DatePicker
             value={(node?.attrs.deadline as string | null) ?? null}
             onPick={(deadline) => apply({ deadline })}
@@ -276,6 +290,92 @@ export function PriorityList({
           )}
         </button>
       ))}
+    </div>
+  );
+}
+
+export function TagList({
+  value,
+  onChange,
+  onCancel,
+}: {
+  value: string[];
+  onChange: (tags: string[]) => void;
+  onCancel: () => void;
+}) {
+  const [selected, setSelected] = useState(value);
+  const [query, setQuery] = useState("");
+  const { data } = useQuery({
+    queryKey: ["notes", "todo-tags"],
+    queryFn: () => request<IApi<{ name: string; count: number }[]>>(urls.TodoTags),
+    staleTime: 30_000,
+  });
+
+  const q = query.trim().toLowerCase().replace(/^#/, "");
+  const name = toLabelName(q);
+  const known = (data?.data ?? []).map((t) => t.name);
+  const options = [
+    ...selected,
+    ...known.filter((n) => !selected.includes(n)),
+  ].filter((n) => n.includes(q));
+  const canCreate = Boolean(name) && !options.includes(name as string);
+
+  const toggle = (tag: string) => {
+    const next = selected.includes(tag)
+      ? selected.filter((t) => t !== tag)
+      : [...selected, tag];
+    setSelected(next);
+    onChange(next);
+    setQuery("");
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (!q) onCancel();
+      else if (options[0]) toggle(options[0]);
+      else if (name) toggle(name);
+    }
+  };
+
+  return (
+    <div className="p-1" onKeyDown={onKeyDown}>
+      <input
+        autoFocus
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Find or add a tag"
+        className="mb-1 w-full rounded-lg border-0 bg-surface-2 px-2 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink-3"
+      />
+      <div role="listbox" aria-label="Tags" className="max-h-48 overflow-y-auto">
+        {options.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            role="option"
+            aria-selected={selected.includes(tag)}
+            onClick={() => toggle(tag)}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-ink-2 outline-none hover:bg-surface-hi hover:text-ink"
+          >
+            <span className="min-w-0 flex-1 truncate">#{tag}</span>
+            {selected.includes(tag) && <IconCheck size={14} className="flex-none text-brand" />}
+          </button>
+        ))}
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => toggle(name as string)}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-ink-2 outline-none hover:bg-surface-hi hover:text-ink"
+          >
+            Add #{name}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

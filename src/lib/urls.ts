@@ -10,6 +10,7 @@ export const urls = {
   NotesFolder: "/notes/folder",
   NoteParent: (id: string) => `/notes/${id}/parent`,
   Todos: "/todos",
+  TodoTags: "/todos/tags",
   TodosGroupedByDate: (from: string, to: string, tz: string) =>
     `/todos/group/created?from=${from}&to=${to}&tz=${encodeURIComponent(tz)}`,
   Todo: (id: string) => `/todos/${id}`,

@@ -9,13 +9,14 @@ export type NoteTodoItem = {
   deadline: string | null;
   today: string | null;
   priority: TodoPriority;
+  tags?: string[];
 };
 
 export type NoteRef = { id: string; title: string };
 
 export type TodoListItem = NoteTodoItem & {
   noteId: string | null;
-  note?: { id: string; title: string; secret: boolean };
+  note?: { id: string; title: string; secret: boolean; total: number; done: number };
   childCount?: number;
   childDone?: number;
 };
@@ -144,9 +145,16 @@ export interface TodoPayload {
   deadline: string | null; // ISO "YYYY-MM-DD"
   today: string | null; // ISO "YYYY-MM-DD"
   priority: TodoPriority;
+  tags: string[];
 }
 
-export type TodoField = "checked" | "text" | "deadline" | "priority" | "today";
+export type TodoField =
+  | "checked"
+  | "text"
+  | "deadline"
+  | "priority"
+  | "today"
+  | "tags";
 
 export interface UpdatedTodo {
   id: string;
