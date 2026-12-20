@@ -44,6 +44,7 @@ interface TodoInputProps {
   autoFocus?: boolean;
   menuAbove?: boolean;
   inline?: boolean;
+  stacked?: boolean;
 }
 
 export function TodoInput({
@@ -56,8 +57,9 @@ export function TodoInput({
   autoFocus = false,
   menuAbove = false,
   inline = false,
+  stacked = false,
 }: TodoInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [text, setText] = useState(initial?.text ?? "");
   const [priority, setPriority] = useState<TodoPriority>(initial?.priority ?? "");
   const [deadline, setDeadline] = useState<string | null>(initial?.deadline ?? null);
@@ -106,7 +108,7 @@ export function TodoInput({
     inputRef.current?.focus();
   };
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (menuOpen) {
       if (event.key === "ArrowDown") {
@@ -135,30 +137,55 @@ export function TodoInput({
 
   return (
     <div className={cn("relative min-w-0", inline ? "[&_.task-badges]:-my-0.5" : "flex-1")}>
-      <div className="flex min-w-0 items-center">
-        <input
-          ref={inputRef}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setToken(findToken(e.target.value, e.target.selectionStart ?? e.target.value.length));
-            setActive(0);
-          }}
-          onKeyDown={onKeyDown}
-          onBlur={() => {
-            setToken(null);
-            // note: picker ada di portal, jadi blur karena membukanya bukan tanda selesai mengedit
-            if (submitOnBlur && !picker) submit();
-          }}
-          placeholder={placeholder}
-          enterKeyHint="done"
-          size={1}
-          className={cn(
-            "h-[18px] min-w-0 appearance-none border-0 bg-transparent p-0 text-[14px] leading-[18px] text-ink outline-none placeholder:text-ink-3",
-            inline ? "max-w-full field-sizing-content" : "flex-1",
-          )}
-        />
-        <TaskBadges priority={priority} deadline={deadline} tags={tags} checked={false} />
+      <div className={cn("min-w-0", !stacked && "flex items-center")}>
+        {stacked ? (
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={text}
+            onChange={(e) => {
+              const value = e.target.value.replace(/\n/g, " ");
+              setText(value);
+              setToken(findToken(value, e.target.selectionStart ?? value.length));
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+            onBlur={() => setToken(null)}
+            placeholder={placeholder}
+            enterKeyHint="done"
+            className="block w-full resize-none appearance-none border-0 bg-transparent p-0 text-[14px] leading-[18px] text-ink outline-none field-sizing-content placeholder:text-ink-3"
+          />
+        ) : (
+          <input
+            ref={inputRef}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setToken(findToken(e.target.value, e.target.selectionStart ?? e.target.value.length));
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+            onBlur={() => {
+              setToken(null);
+              // note: picker ada di portal, jadi blur karena membukanya bukan tanda selesai mengedit
+              if (submitOnBlur && !picker) submit();
+            }}
+            placeholder={placeholder}
+            enterKeyHint="done"
+            size={1}
+            className={cn(
+              "h-[18px] min-w-0 appearance-none border-0 bg-transparent p-0 text-[14px] leading-[18px] text-ink outline-none placeholder:text-ink-3",
+              inline ? "max-w-full field-sizing-content" : "flex-1",
+            )}
+          />
+        )}
+        {stacked ? (
+          <div className="mt-1.5 empty:hidden">
+            <TaskBadges priority={priority} deadline={deadline} tags={tags} checked={false} />
+          </div>
+        ) : (
+          <TaskBadges priority={priority} deadline={deadline} tags={tags} checked={false} />
+        )}
       </div>
 
       {menuOpen && (
@@ -223,9 +250,11 @@ export function TodoInput({
 
 export function TodoComposer({
   menuAbove = false,
+  stacked = false,
   onCreated,
 }: {
   menuAbove?: boolean;
+  stacked?: boolean;
   onCreated?: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -236,7 +265,7 @@ export function TodoComposer({
   });
 
   return (
-    <div className="flex items-center gap-2.5 rounded-[16px] bg-surface px-3 py-2.5">
+    <div className={cn("flex gap-2.5 rounded-[16px] bg-surface px-3 py-2.5", stacked ? "items-start" : "items-center")}>
       <span className="grid h-[18px] w-[18px] flex-none place-items-center text-ink-3">
         <IconPlus size={17} />
       </span>
@@ -244,6 +273,7 @@ export function TodoComposer({
         placeholder="Add a todo, @ for priority, deadline or tags"
         resetOnSubmit
         menuAbove={menuAbove}
+        stacked={stacked}
         onSubmit={(values) => {
           mutate(values);
           onCreated?.();

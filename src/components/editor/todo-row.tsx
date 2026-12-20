@@ -214,6 +214,7 @@ function TodoLine({
       </ContextMenu>
       <TodoSheet open={sheetOpen} onOpenChange={setSheetOpen} title="Edit todo">
         <TodoInput
+          stacked
           menuAbove
           autoFocus
           initial={initial}
