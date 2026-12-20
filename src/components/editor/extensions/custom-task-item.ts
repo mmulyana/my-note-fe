@@ -46,6 +46,18 @@ export const CustomTaskItem = TaskItem.extend({
           attrs.today ? { "data-today": attrs.today } : {},
       },
 
+      tags: {
+        default: [],
+        parseHTML: (el) => {
+          const raw = el.getAttribute("data-tags");
+          return raw ? raw.split(",").filter(Boolean) : [];
+        },
+        renderHTML: (attrs) =>
+          Array.isArray(attrs.tags) && attrs.tags.length > 0
+            ? { "data-tags": attrs.tags.join(",") }
+            : {},
+      },
+
       priority: {
         default: "",
         parseHTML: (el) => el.getAttribute("data-priority") || "",
@@ -105,17 +117,18 @@ export const CustomTaskItem = TaskItem.extend({
               if (node.type.name !== typeName) return;
               const priority: string = node.attrs.priority ?? "";
               const deadline: string | null = node.attrs.deadline ?? null;
+              const tags: string[] = Array.isArray(node.attrs.tags) ? node.attrs.tags : [];
               const checked = Boolean(node.attrs.checked);
-              if (!priority && !deadline) return;
+              if (!priority && !deadline && tags.length === 0) return;
               const first = node.firstChild;
               if (!first?.isTextblock) return;
               const end = pos + 1 + first.nodeSize - 1;
               decorations.push(
-                Decoration.widget(end, () => renderBadges(priority, deadline, checked), {
+                Decoration.widget(end, () => renderBadges(priority, deadline, checked, false, tags), {
                   side: 1,
                   marks: [],
                   ignoreSelection: true,
-                  key: `task-badges:${priority}:${deadline ?? ""}:${checked}`,
+                  key: `task-badges:${priority}:${deadline ?? ""}:${checked}:${tags.join(",")}`,
                 }),
               );
             });

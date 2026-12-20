@@ -56,7 +56,7 @@ const previewCache = new Map<string, string>();
 // note: card previews are plain saved HTML with no editor node view, so highlight their code blocks here
 export function highlightPreviewHtml(html: string): string {
   const hasCode = html.includes("<pre");
-  const hasTaskMeta = html.includes("data-priority") || html.includes("data-deadline");
+  const hasTaskMeta = html.includes("data-priority") || html.includes("data-deadline") || html.includes("data-tags");
   if (!hasCode && !hasTaskMeta) return html;
   const cached = previewCache.get(html);
   if (cached !== undefined) return cached;
@@ -65,9 +65,10 @@ export function highlightPreviewHtml(html: string): string {
   doc.querySelectorAll<HTMLElement>('li[data-type="taskItem"]').forEach((li) => {
     const priority = li.getAttribute("data-priority") ?? "";
     const deadline = li.getAttribute("data-deadline");
-    if (!priority && !deadline) return;
+    const tags = (li.getAttribute("data-tags") ?? "").split(",").filter(Boolean);
+    if (!priority && !deadline && tags.length === 0) return;
     li.appendChild(
-      renderBadges(priority, deadline, li.getAttribute("data-checked") === "true", true),
+      renderBadges(priority, deadline, li.getAttribute("data-checked") === "true", true, tags),
     );
   });
   doc.querySelectorAll("pre > code").forEach((code) => {

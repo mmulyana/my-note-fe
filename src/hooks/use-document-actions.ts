@@ -230,6 +230,7 @@ export function useDocumentActions() {
               deadline: t.deadline,
               today: t.today,
               priority: t.priority,
+              tags: t.tags,
             })),
             updated: diff.updated.map((u) => ({
               id: u.id,

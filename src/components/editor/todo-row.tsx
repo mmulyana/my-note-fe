@@ -61,16 +61,18 @@ function changed(before: TodoValues, after: TodoValues) {
   return (
     before.text !== after.text ||
     before.priority !== after.priority ||
-    before.deadline !== after.deadline
+    before.deadline !== after.deadline ||
+    before.tags.join(",") !== after.tags.join(",")
   );
 }
 
 function TodoLine({
   todo,
   root,
+  hideNote,
   onToggle,
   onOpenNote,
-}: TodoHandlers & { todo: TodoListItem; root: boolean }) {
+}: TodoHandlers & { todo: TodoListItem; root: boolean; hideNote?: boolean }) {
   const [open, setOpen] = useState(false);
   // note: anak baru dipasang saat pertama dibuka (lazy fetch) tapi dibiarkan terpasang supaya animasi tutup bisa jalan
   const [mounted, setMounted] = useState(false);
@@ -92,6 +94,7 @@ function TodoLine({
     text: todo.text,
     priority: todo.priority,
     deadline: todo.deadline,
+    tags: todo.tags ?? [],
   };
   // note: dua frame supaya keadaan 0fr sempat dihitung browser sebelum berubah ke 1fr, kalau tidak transisinya dilewati
   useEffect(() => {
@@ -114,7 +117,7 @@ function TodoLine({
     <>
       <ContextMenu>
       <ContextMenuTrigger asChild disabled={secret}>
-      <div className={cn("flex items-start gap-2.5 px-3", root ? "py-2.5" : "py-1.5")}>
+      <div className={cn("flex items-start gap-2.5 px-2.5", root ? "py-2.5" : "py-1.5")}>
         <div className="flex h-[18px] flex-none items-center">
           <TaskCheckbox
             className="rounded-[6px]"
@@ -143,7 +146,7 @@ function TodoLine({
                 else setEditing(true);
               }}
               className={cn(
-                "block break-words text-[14px] leading-[18px] transition-colors duration-200 [&_.task-badges]:-my-0.5",
+                "block break-words text-[14px] leading-[18px] transition-colors duration-200",
                 !secret && "cursor-text",
                 secret && "select-none blur-sm",
               )}
@@ -151,16 +154,22 @@ function TodoLine({
               <span className={cn(todo.checked && "text-ink/40")}>
                 {todo.text || "Untitled task"}
               </span>
-              {!secret && (
-                <TaskBadges
-                  priority={todo.priority}
-                  deadline={todo.deadline}
-                  checked={todo.checked}
-                />
-              )}
             </span>
           )}
-          {root && todo.noteId && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+            {!secret && !(editing && !isMobile) && (
+              <TaskBadges
+                priority={todo.priority}
+                deadline={todo.deadline}
+                tags={todo.tags}
+                checked={todo.checked}
+              />
+            )}
+            {childCount > 0 && (
+              <TodoProgress done={todo.childDone ?? 0} total={childCount} />
+            )}
+          </div>
+          {root && !hideNote && todo.noteId && (
             <button
               type="button"
               onClick={() => todo.noteId && onOpenNote(todo.noteId)}
@@ -174,24 +183,21 @@ function TodoLine({
           )}
         </div>
         {childCount > 0 && (
-          <div className="flex flex-none items-center gap-1">
-            <TodoProgress done={todo.childDone ?? 0} total={childCount} />
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-label={open ? "Hide sub-todos" : "Show sub-todos"}
-              onClick={() => {
-                setOpen((v) => !v);
-                setMounted(true);
-              }}
-              className="grid size-6 cursor-pointer place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-2"
-            >
-              <IconChevronDown
-                size={16}
-                className={cn("transition-transform duration-200", open && "rotate-180")}
-              />
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={open ? "Hide sub-todos" : "Show sub-todos"}
+            onClick={() => {
+              setOpen((v) => !v);
+              setMounted(true);
+            }}
+            className="grid size-6 flex-none cursor-pointer place-items-center self-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-2"
+          >
+            <IconChevronDown
+              size={16}
+              className={cn("transition-transform duration-200", open && "rotate-180")}
+            />
+          </button>
         )}
       </div>
       </ContextMenuTrigger>
@@ -238,9 +244,11 @@ function TodoLine({
   );
 }
 
-export function TodoCard(props: TodoHandlers & { todo: TodoListItem }) {
+export function TodoCard(
+  props: TodoHandlers & { todo: TodoListItem; hideNote?: boolean },
+) {
   return (
-    <article className="overflow-hidden rounded-[16px] bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.06)] transition-shadow duration-200 hover:shadow-[0_2px_8px_rgb(0_0_0/0.1)]">
+    <article className="overflow-hidden rounded-[12px] bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.06)] transition-shadow duration-200 hover:shadow-[0_2px_8px_rgb(0_0_0/0.1)]">
       <TodoLine {...props} root />
     </article>
   );

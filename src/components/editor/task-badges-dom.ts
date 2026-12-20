@@ -62,6 +62,7 @@ export function renderBadges(
   deadline: string | null,
   checked: boolean,
   compact = false,
+  tags: string[] = [],
 ): HTMLElement {
   const wrap = document.createElement("span");
   wrap.className = "task-badges";
@@ -87,5 +88,6 @@ export function renderBadges(
         : badge("deadline", deadline, valid ? format(parsed, "d MMM yyyy") : deadline, calendarIcon()),
     );
   }
+  tags.forEach((tag) => wrap.appendChild(badge("tag", tag, `#${tag}`)));
   return wrap;
 }

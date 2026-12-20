@@ -1,6 +1,7 @@
 export type TodoStatusFilter = "overdue" | "open" | "done";
 export type TodoPriorityFilter = "none" | "low" | "medium" | "high";
 export type TodoSortKey = "priority" | "overdue" | "updated";
+export type TodoGroupBy = "note" | null;
 export type SortOrder = "asc" | "desc";
 
 export type TodoFilters = {
@@ -8,6 +9,7 @@ export type TodoFilters = {
   noFolder: boolean;
   priorities: TodoPriorityFilter[];
   status: TodoStatusFilter | null;
+  tags: string[];
 };
 
 export type TodoSort = {
@@ -21,6 +23,7 @@ export const DEFAULT_TODO_FILTERS: TodoFilters = {
   noFolder: false,
   priorities: [],
   status: null,
+  tags: [],
 };
 
 export const DEFAULT_TODO_SORT: TodoSort = { key: null, order: "desc" };
@@ -46,6 +49,10 @@ export const SORT_OPTIONS: { value: TodoSortKey; label: string }[] = [
   { value: "updated", label: "Last updated" },
 ];
 
+export const GROUP_OPTIONS: { value: "note"; label: string }[] = [
+  { value: "note", label: "Notes" },
+];
+
 export function folderFilterCount(filters: TodoFilters) {
   return filters.folderIds.length + (filters.noFolder ? 1 : 0);
 }
@@ -54,7 +61,8 @@ export function activeFilterCount(filters: TodoFilters) {
   return (
     (folderFilterCount(filters) > 0 ? 1 : 0) +
     (filters.priorities.length > 0 ? 1 : 0) +
-    (filters.status ? 1 : 0)
+    (filters.status ? 1 : 0) +
+    (filters.tags.length > 0 ? 1 : 0)
   );
 }
 
@@ -64,11 +72,17 @@ export function localDateString(d = new Date()) {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
-export function todoFilterParams(filters: TodoFilters, sort: TodoSort) {
+export function todoFilterParams(
+  filters: TodoFilters,
+  sort: TodoSort,
+  groupBy: TodoGroupBy = null,
+) {
   return {
+    groupBy: groupBy ?? undefined,
     folderIds: filters.folderIds.join(","),
     noFolder: filters.noFolder || undefined,
     todoPriority: filters.priorities.join(","),
+    tags: filters.tags.join(","),
     todoStatus: filters.status ?? undefined,
     sort: sort.key ?? undefined,
     order: sort.key ? sort.order : undefined,

@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { IconCalendar, IconFlag, IconPlus } from "@tabler/icons-react";
+import { IconCalendar, IconFlag, IconPlus, IconTag } from "@tabler/icons-react";
 import { DatePicker } from "@/components/editor/date-picker";
 import { TaskBadges } from "@/components/editor/task-checkbox";
-import { PickerShell, PriorityList } from "@/components/editor/task-meta-menu";
+import { PickerShell, PriorityList, TagList } from "@/components/editor/task-meta-menu";
 import { request } from "@/lib/api-client";
 import type { TodoPriority } from "@/lib/types";
 import { urls } from "@/lib/urls";
 import { cn, newId } from "@/lib/utils";
 
-type MetaKey = "deadline" | "priority";
+type MetaKey = "deadline" | "priority" | "tags";
 
 export interface TodoValues {
   text: string;
   priority: TodoPriority;
   deadline: string | null;
+  tags: string[];
 }
 
 const COMMANDS: { key: MetaKey; icon: React.ReactNode }[] = [
   { key: "deadline", icon: <IconCalendar size={15} /> },
   { key: "priority", icon: <IconFlag size={15} /> },
+  { key: "tags", icon: <IconTag size={15} /> },
 ];
 
 // note: "@" hanya dianggap perintah kalau berada di awal kata, seperti di editor note
@@ -59,6 +61,7 @@ export function TodoInput({
   const [text, setText] = useState(initial?.text ?? "");
   const [priority, setPriority] = useState<TodoPriority>(initial?.priority ?? "");
   const [deadline, setDeadline] = useState<string | null>(initial?.deadline ?? null);
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
   const [token, setToken] = useState<{ start: number; query: string } | null>(null);
   const [picker, setPicker] = useState<{ key: MetaKey; rect: DOMRect } | null>(null);
   const [active, setActive] = useState(0);
@@ -80,11 +83,12 @@ export function TodoInput({
       onCancel?.();
       return;
     }
-    onSubmit({ text: value, priority, deadline });
+    onSubmit({ text: value, priority, deadline, tags });
     if (resetOnSubmit) {
       setText("");
       setPriority("");
       setDeadline(null);
+      setTags([]);
       setToken(null);
     }
   };
@@ -154,7 +158,7 @@ export function TodoInput({
             inline ? "max-w-full field-sizing-content" : "flex-1",
           )}
         />
-        <TaskBadges priority={priority} deadline={deadline} checked={false} />
+        <TaskBadges priority={priority} deadline={deadline} tags={tags} checked={false} />
       </div>
 
       {menuOpen && (
@@ -190,7 +194,9 @@ export function TodoInput({
 
       {picker && (
         <PickerShell rect={picker.rect} width={picker.key === "deadline" ? 256 : 200} onClose={closePicker}>
-          {picker.key === "deadline" ? (
+          {picker.key === "tags" ? (
+            <TagList value={tags} onChange={setTags} onCancel={closePicker} />
+          ) : picker.key === "deadline" ? (
             <DatePicker
               value={deadline}
               onPick={(value) => {
@@ -235,7 +241,7 @@ export function TodoComposer({
         <IconPlus size={17} />
       </span>
       <TodoInput
-        placeholder="Add a todo, @ for priority or deadline"
+        placeholder="Add a todo, @ for priority, deadline or tags"
         resetOnSubmit
         menuAbove={menuAbove}
         onSubmit={(values) => {

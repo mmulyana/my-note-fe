@@ -223,13 +223,15 @@ export function TaskBadges({
   priority,
   deadline,
   checked,
+  tags = [],
 }: {
   priority: TodoPriority;
   deadline: string | null;
   checked: boolean;
+  tags?: string[];
 }) {
   const label = BADGE_PRIORITY_LABELS[priority];
-  if (!label && !deadline) return null;
+  if (!label && !deadline && tags.length === 0) return null;
 
   const parsed = deadline ? parseISO(deadline) : null;
   const active = PRIORITY_BARS[priority] ?? DEFAULT_PRIORITY_BARS;
@@ -271,6 +273,11 @@ export function TaskBadges({
           {parsed && isValid(parsed) ? format(parsed, "d MMM yyyy") : deadline}
         </span>
       )}
+      {tags.map((tag) => (
+        <span key={tag} className="task-badge" data-kind="tag" data-value={tag}>
+          #{tag}
+        </span>
+      ))}
     </span>
   );
 }

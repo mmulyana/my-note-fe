@@ -1,12 +1,13 @@
+import { Fragment, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAtomValue } from "jotai";
 import { useInfiniteQuery, keepPreviousData, useMutation, useQueryClient } from "@tanstack/react-query";
-import { IconListCheck } from "@tabler/icons-react";
+import { IconChevronDown, IconListCheck, IconLock } from "@tabler/icons-react";
 import { useDocumentActions } from "@/hooks/use-document-actions";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { request } from "@/lib/api-client";
 import type { IApiPaged, TodoListItem } from "@/lib/types";
-import { buildQuery } from "@/lib/utils";
+import { buildQuery, cn } from "@/lib/utils";
 import { urls } from "@/lib/urls";
 import { topbarActionsSlotAtom } from "@/store/topbar";
 import {
@@ -15,11 +16,13 @@ import {
   activeFilterCount,
   todoFilterParams,
   type TodoFilters,
+  type TodoGroupBy,
   type TodoSort,
 } from "@/lib/todo-filter";
 import { TodoFilterSortGroup } from "@/components/common/todo-filter-menu";
 import { InfiniteSentinel } from "@/components/common/infinite-sentinel";
 import { TodoComposer } from "@/components/editor/todo-composer";
+import { TodoProgress } from "@/components/editor/todo-progress";
 import { TodoCard } from "@/components/editor/todo-row";
 
 const PAGE_SIZE = 50;
@@ -42,29 +45,102 @@ function useTodoPages(params: Record<string, unknown>, enabled = true) {
   return { query, todos: query.data?.pages.flatMap((page) => page.data) ?? [] };
 }
 
+function NoteGroupHeading({
+  todo,
+  first,
+  collapsed,
+  onToggle,
+  onOpenNote,
+}: {
+  todo: TodoListItem;
+  first: boolean;
+  collapsed: boolean;
+  onToggle: () => void;
+  onOpenNote: (noteId: string) => void;
+}) {
+  const secret = todo.note?.secret ?? false;
+  const title = todo.noteId ? todo.note?.title.trim() || "Untitled" : "No note";
+  const total = todo.note?.total ?? 0;
+  const done = todo.note?.done ?? 0;
+  const noteId = todo.noteId;
+  return (
+    <h3
+      className={cn(
+        "flex max-w-full items-center gap-1.5 px-1 text-sm font-medium text-ink-2",
+        !first && "mt-2",
+      )}
+    >
+      <button
+        type="button"
+        aria-label={collapsed ? "Expand group" : "Collapse group"}
+        aria-expanded={!collapsed}
+        onClick={onToggle}
+        className="grid size-5 flex-none cursor-pointer place-items-center rounded-md text-ink-3 transition-colors hover:bg-ink/8 hover:text-ink"
+      >
+        <IconChevronDown
+          size={14}
+          className={cn("transition-transform", collapsed && "-rotate-90")}
+        />
+      </button>
+      {noteId && total > 0 && (
+        <TodoProgress done={done} total={total} hideCount size={18} className="border-0 p-0" />
+      )}
+      {secret && <IconLock size={12} className="flex-none" />}
+      {noteId ? (
+        <button
+          type="button"
+          onClick={() => onOpenNote(noteId)}
+          className={cn(
+            "min-w-0 cursor-pointer truncate transition-colors hover:text-ink",
+            secret && "select-none blur-[3px]",
+          )}
+        >
+          {title}
+        </button>
+      ) : (
+        <span className="truncate">{title}</span>
+      )}
+    </h3>
+  );
+}
+
 export default function TodosPage({ completed = false }: { completed?: boolean }) {
   const actionsSlot = useAtomValue(topbarActionsSlotAtom);
   const { openNote } = useDocumentActions();
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useLocalStorage<TodoFilters>(
+  const [storedFilters, setFilters] = useLocalStorage<TodoFilters>(
     "todos-filters",
     DEFAULT_TODO_FILTERS,
   );
+  const filters = { ...DEFAULT_TODO_FILTERS, ...storedFilters };
   const [sort, setSort] = useLocalStorage<TodoSort>(
     "todos-sort",
     DEFAULT_TODO_SORT,
   );
 
+  const [groupBy, setGroupBy] = useLocalStorage<TodoGroupBy>(
+    "todos-group-by",
+    null,
+  );
+
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const toggleGroup = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
   const params = {
-    ...todoFilterParams(filters, sort),
+    ...todoFilterParams(filters, sort, groupBy),
     ...(completed && { todoStatus: "done" }),
   };
-  const showOverdue = !completed && (filters.status === null || filters.status === "open" || filters.status === "overdue");
+  const hasFilters = activeFilterCount(filters) > 0;
+  const showOverdue = !completed && !hasFilters && !groupBy;
   const main = useTodoPages(showOverdue ? { ...params, excludeOverdue: true } : params);
   const overdue = useTodoPages({ ...params, todoStatus: "overdue" }, showOverdue);
   const todos = main.todos;
   const overdueTodos = showOverdue ? overdue.todos : [];
-  const hasFilters = activeFilterCount(filters) > 0;
 
   const { mutate: toggle } = useMutation({
     mutationFn: ({ id, checked }: { id: string; checked: boolean }) =>
@@ -74,15 +150,36 @@ export default function TodosPage({ completed = false }: { completed?: boolean }
     },
   });
 
-  const renderCards = (items: TodoListItem[]) =>
-    items.map((todo) => (
-      <TodoCard
-        key={todo.id}
-        todo={todo}
-        onToggle={(id, checked) => toggle({ id, checked })}
-        onOpenNote={openNote}
-      />
-    ));
+  const renderCards = (items: TodoListItem[]) => {
+    let hidden = false;
+    return items.map((todo, i) => {
+      const noteId = todo.noteId;
+      const newGroup = groupBy === "note" && (i === 0 || items[i - 1].noteId !== noteId);
+      const key = noteId ?? "none";
+      if (newGroup) hidden = collapsed.has(key);
+      return (
+        <Fragment key={todo.id}>
+          {newGroup && (
+            <NoteGroupHeading
+              todo={todo}
+              first={i === 0}
+              collapsed={hidden}
+              onToggle={() => toggleGroup(key)}
+              onOpenNote={openNote}
+            />
+          )}
+          {!(groupBy === "note" && hidden) && (
+            <TodoCard
+              todo={todo}
+              hideNote={groupBy === "note"}
+              onToggle={(id, checked) => toggle({ id, checked })}
+              onOpenNote={openNote}
+            />
+          )}
+        </Fragment>
+      );
+    });
+  };
 
   return (
     <>
@@ -94,6 +191,8 @@ export default function TodosPage({ completed = false }: { completed?: boolean }
               onFiltersChange={setFilters}
               sort={sort}
               onSortChange={setSort}
+              groupBy={groupBy}
+              onGroupByChange={setGroupBy}
             />
           </>,
           actionsSlot,
@@ -106,7 +205,7 @@ export default function TodosPage({ completed = false }: { completed?: boolean }
           </div>
         )}
         {todos.length > 0 || overdueTodos.length > 0 ? (
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-2.5 pb-4 max-md:pt-2">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 pb-4 max-md:pt-2">
             {renderCards(todos)}
             <InfiniteSentinel
               hasNextPage={Boolean(main.query.hasNextPage)}
