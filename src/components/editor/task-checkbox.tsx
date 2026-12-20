@@ -13,9 +13,10 @@ import { TaskMetaPopup } from "@/components/editor/task-meta-popup";
 interface TaskCheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
+  className?: string;
 }
 
-export function TaskCheckbox({ checked, onChange }: TaskCheckboxProps) {
+export function TaskCheckbox({ checked, onChange, className }: TaskCheckboxProps) {
   return (
     <label className="flex-none cursor-pointer select-none">
       <input
@@ -33,24 +34,25 @@ export function TaskCheckbox({ checked, onChange }: TaskCheckboxProps) {
       <span
         className={cn(
           "flex items-center justify-center w-touch-checkbox h-touch-checkbox rounded-check transition-[background-color,border-color] duration-200",
+          className,
           checked
             ? "bg-check-on"
             : "border-[1.5px] border-check-off-border",
         )}
       >
         <svg
-          viewBox="0 0 10 8"
+          viewBox="0 0 10 9"
           fill="none"
           strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
           style={{
             width: "var(--check-mark-w)",
-            height: "var(--check-mark-h)",
+            height: "calc(9px * var(--touch-scale))",
           }}
         >
           <path
-            d="M 1 3.5 L 3.8 6.3 L 9 1"
+            d="M 1 4.35 L 3.8 7.15 L 9 1.85"
             stroke="white"
             style={{
               strokeDasharray: 14,
@@ -233,7 +235,7 @@ export function TaskBadges({
   const active = PRIORITY_BARS[priority] ?? DEFAULT_PRIORITY_BARS;
 
   return (
-    <span className="task-badges" data-checked={checked || undefined} data-compact="true">
+    <span className="task-badges" data-checked={checked || undefined}>
       {label && (
         <span
           className="task-badge"
@@ -258,11 +260,15 @@ export function TaskBadges({
               />
             ))}
           </svg>
+          {label}
         </span>
       )}
       {deadline && (
         <span className="task-badge" data-kind="deadline" data-value={deadline}>
-          {parsed && isValid(parsed) ? format(parsed, "dd/MM/yy") : deadline}
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="stroke">
+            <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 3v4M8 3v4M4 11h16" />
+          </svg>
+          {parsed && isValid(parsed) ? format(parsed, "d MMM yyyy") : deadline}
         </span>
       )}
     </span>

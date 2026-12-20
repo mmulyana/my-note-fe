@@ -2,6 +2,9 @@ export const urls = {
   Notes: "/notes",
   NotesCounts: "/notes/counts",
   Note: (id: string) => `/notes/${id}`,
+  NoteWithBlocks: (id: string) => `/notes/${id}?blocks=1`,
+  NoteBlocks: (id: string, after: number, limit: number) =>
+    `/notes/${id}/blocks?after=${after}&limit=${limit}`,
   NotePosition: (id: string) => `/notes/${id}/position`,
   NoteFlags: (id: string) => `/notes/${id}/flags`,
   NotesFolder: "/notes/folder",

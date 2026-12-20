@@ -7,6 +7,12 @@ import type {
   TodoPayload,
 } from "@/lib/types";
 import {
+  diffBlocks,
+  extractBlocks,
+  snapshotOf,
+  type BlockSnapshot,
+} from "@/lib/blocks";
+import {
   deriveListFields,
   diffAttachments,
   diffLinks,
@@ -29,9 +35,19 @@ interface UseAutoSaveOptions {
   delay?: number;
   // note: note baru belum ada di server, jadi todo/link dari konten awal (template) dihitung sebagai baru
   startEmpty?: boolean;
+  knownBlockIds?: Set<string>;
+  // note: selama sebagian block belum dimuat, dokumen di editor tidak lengkap dan tidak boleh disimpan
+  locked?: boolean;
 }
 
-export function useAutoSave({ editor, onSave, delay = 1500, startEmpty = false }: UseAutoSaveOptions) {
+export function useAutoSave({
+  editor,
+  onSave,
+  delay = 1500,
+  startEmpty = false,
+  knownBlockIds,
+  locked = false,
+}: UseAutoSaveOptions) {
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
 
@@ -41,7 +57,10 @@ export function useAutoSave({ editor, onSave, delay = 1500, startEmpty = false }
   const linkBaselineRef = useRef<LinkPayload[] | null>(null);
   const attachmentBaselineRef = useRef<AttachmentPayload[] | null>(null);
   const coverBaselineRef = useRef<string | null | undefined>(undefined);
+  const blockBaselineRef = useRef<BlockSnapshot[] | null>(null);
   const initialContentRef = useRef<string | null>(null);
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
 
@@ -51,11 +70,31 @@ export function useAutoSave({ editor, onSave, delay = 1500, startEmpty = false }
     if (linkBaselineRef.current === null) linkBaselineRef.current = startEmpty ? [] : extractLinks(editor.getJSON());
     if (attachmentBaselineRef.current === null) attachmentBaselineRef.current = startEmpty ? [] : extractAttachments(editor.getJSON());
     if (coverBaselineRef.current === undefined) coverBaselineRef.current = startEmpty ? null : extractCoverId(editor.getJSON());
+    if (blockBaselineRef.current === null) {
+      blockBaselineRef.current = startEmpty
+        ? []
+        : snapshotOf(extractBlocks(editor.getJSON()), knownBlockIds ?? new Set());
+    }
     if (initialContentRef.current === null) initialContentRef.current = editor.getHTML();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, startEmpty]);
 
+  const rebaseline = useCallback(
+    (known: Set<string>) => {
+      if (!editor) return;
+      const json = editor.getJSON();
+      baselineRef.current = extractTodos(json);
+      linkBaselineRef.current = extractLinks(json);
+      attachmentBaselineRef.current = extractAttachments(json);
+      coverBaselineRef.current = extractCoverId(json);
+      blockBaselineRef.current = snapshotOf(extractBlocks(json), known);
+      initialContentRef.current = editor.getHTML();
+    },
+    [editor],
+  );
+
   const buildPayload = useCallback((): DocumentPayload | null => {
-    if (!editor) return null;
+    if (!editor || lockedRef.current) return null;
     const content = editor.getHTML();
     const json = editor.getJSON();
     const todos = extractTodos(json);
@@ -72,7 +111,12 @@ export function useAutoSave({ editor, onSave, delay = 1500, startEmpty = false }
     coverBaselineRef.current = cover;
     const labels = extractLabels(json);
     const { preview } = deriveListFields(content);
-    return { content, contentJson: json, preview, todos, todoDiff, links, linkDiff, attachments, attachmentDiff, labels };
+    const { diff: blockDiff, snapshot } = diffBlocks(
+      blockBaselineRef.current ?? [],
+      extractBlocks(json),
+    );
+    blockBaselineRef.current = snapshot;
+    return { blockDiff, preview, todos, todoDiff, links, linkDiff, attachments, attachmentDiff, labels };
   }, [editor]);
 
   // note: used for non-editor changes (e.g. folder picks)
@@ -99,7 +143,7 @@ export function useAutoSave({ editor, onSave, delay = 1500, startEmpty = false }
     if (!editor) return;
 
     const flush = async () => {
-      if (!dirtyRef.current) return;
+      if (!dirtyRef.current || lockedRef.current) return;
       const currentContent = editor.getHTML();
       if (currentContent === initialContentRef.current) {
         dirtyRef.current = false;
@@ -137,5 +181,5 @@ export function useAutoSave({ editor, onSave, delay = 1500, startEmpty = false }
     };
   }, [editor, delay, buildPayload]);
 
-  return { status, lastSavedAt, triggerSave, flushPayload };
+  return { status, lastSavedAt, triggerSave, flushPayload, rebaseline };
 }

@@ -13,6 +13,7 @@ import {
   noteViewAtom,
 } from "@/store/document";
 import type { CoverStyle, DocItem, DocumentPayload, NoteDetail, NoteFlags } from "@/lib/types";
+import { assembleDoc } from "@/lib/blocks";
 import { newId, deriveListFields, toDocItem } from "@/lib/utils";
 import { ApiError, request } from "@/lib/api-client";
 import type { JSONContent } from "@tiptap/react";
@@ -32,9 +33,10 @@ interface CreateNoteResponse {
 export interface FinalContent {
   html: string;
   json?: JSONContent;
+  // note: isi sebenarnya belum diketahui (editor belum jadi, atau block belum selesai dimuat), jadi jangan dianggap kosong
+  incomplete?: boolean;
 }
 
-// note: 409 = server menolak karena note sudah v2 tapi payload tidak membawa contentJson (tab lama)
 function notifyConflict(err: unknown) {
   if (err instanceof ApiError && err.status === 409) {
     window.alert("This note was updated in a newer version. Please refresh the page.");
@@ -124,7 +126,8 @@ export function useDocumentActions() {
 
   const fetchNoteDoc = useCallback(async (id: string): Promise<DocItem | null> => {
     try {
-      const detail = await request<IApi<NoteDetail>>(urls.Note(id));
+      const detail = await request<IApi<NoteDetail>>(urls.NoteWithBlocks(id));
+      const rows = detail.data.blocks ?? [];
       return {
         id: detail.data.id,
         parentId: detail.data.parentId ?? null,
@@ -132,8 +135,13 @@ export function useDocumentActions() {
         title: detail.data.title,
         children: (detail.data.children ?? []).map(toDocItem),
         content: detail.data.content,
-        contentJson: detail.data.contentJson ?? null,
+        contentJson: assembleDoc(rows) ?? detail.data.contentJson ?? null,
         contentVersion: detail.data.contentVersion,
+        blockIds: rows.map((b) => b.id),
+        blocksCursor:
+          detail.data.hasMore && rows.length > 0
+            ? rows[rows.length - 1].position
+            : null,
         preview: "",
         todoSummary: { total: 0, done: 0 },
         labels: (detail.data.labels ?? []).map(({ id, name }) => ({
@@ -253,8 +261,7 @@ export function useDocumentActions() {
         : undefined;
 
       const body = {
-        content: payload.content,
-        contentJson: payload.contentJson,
+        blockDiff: payload.blockDiff,
         preview: payload.preview,
         todoDiff,
         linkDiff,
@@ -268,10 +275,9 @@ export function useDocumentActions() {
         if (isNewNote) {
           await request<IApi<CreateNoteResponse>>(urls.Notes, {
             method: "POST",
+            // note: isi note masuk lewat blockDiff di PATCH berikutnya; kalau contentJson ikut dikirim, note langsung v2 dan blockDiff ditolak
             body: {
               id: editingId,
-              content: payload.content,
-              contentJson: payload.contentJson,
               parentId: store.get(editingDocAtom)?.parentId ?? undefined,
             },
           });
@@ -296,11 +302,9 @@ export function useDocumentActions() {
 
   const closeEditor = useCallback(
     async (final: FinalContent, { reset = true }: { reset?: boolean } = {}) => {
-      // note: snapshot before the reset, the final PATCH still needs these
       const id = store.get(editingIdAtom);
       const changed = store.get(hasChangedAtom);
       const wasNew = store.get(isNewNoteAtom);
-      const folderId = store.get(editingFolderIdAtom);
       const hasChildren = (store.get(editingDocAtom)?.children?.length ?? 0) > 0;
       if (reset) resetEditing();
 
@@ -310,7 +314,7 @@ export function useDocumentActions() {
         return;
       }
 
-      if (isEmptyHtml(final.html) && !hasChildren) {
+      if (!final.incomplete && isEmptyHtml(final.html) && !hasChildren) {
         if (!wasNew) {
           try {
             await request(urls.Note(id), { method: "DELETE" });
@@ -320,20 +324,6 @@ export function useDocumentActions() {
         }
         queryClient.invalidateQueries({ queryKey: ["notes"] });
       } else if (changed) {
-        try {
-          await request(urls.Note(id), {
-            method: "PATCH",
-            body: {
-              content: final.html,
-              contentJson: final.json,
-              preview: deriveListFields(final.html).preview,
-              folderId,
-            },
-          });
-        } catch (err) {
-          console.error("Final save failed:", err);
-          notifyConflict(err);
-        }
         queryClient.invalidateQueries({ queryKey: ["notes"] });
       }
     },

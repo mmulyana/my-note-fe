@@ -48,9 +48,11 @@ function SheetContent({
   className,
   children,
   side = "right",
+  fit = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   side?: keyof typeof SIDES;
+  fit?: boolean;
 }) {
   const { wrapper, panel } = SIDES[side];
 
@@ -65,6 +67,7 @@ function SheetContent({
         className={cn(
           "fixed z-50 flex bg-transparent duration-200 data-open:animate-in data-closed:animate-out",
           wrapper,
+          fit && "min-h-0",
         )}
         {...props}
       >

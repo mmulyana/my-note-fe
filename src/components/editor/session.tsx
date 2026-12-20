@@ -42,8 +42,10 @@ import type {
   SlashBridge,
   SlashState,
 } from "@/components/editor/extensions/slash-command";
-import type { CoverStyle, DocItem } from "@/lib/types";
-import { assetUrl } from "@/lib/urls";
+import type { BlocksPage, CoverStyle, DocItem, IApi } from "@/lib/types";
+import { fromBlock } from "@/lib/blocks";
+import { request } from "@/lib/api-client";
+import { assetUrl, urls } from "@/lib/urls";
 import { extractCover, extractLabels, relative } from "@/lib/utils";
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -90,9 +92,37 @@ export interface NoteEditorApi {
   close: () => void;
 }
 
-function finalContentOf(editor: ReturnType<typeof useDocumentEditor>, doc: DocItem): FinalContent {
-  if (editor) return { html: editor.getHTML(), json: editor.getJSON() };
-  return { html: doc.content, json: doc.contentJson ?? undefined };
+function finalContentOf(
+  editor: ReturnType<typeof useDocumentEditor>,
+  doc: DocItem,
+  loading = false,
+): FinalContent {
+  if (editor) {
+    return { html: editor.getHTML(), json: editor.getJSON(), incomplete: loading };
+  }
+  // note: untuk note block, doc.content kosong; jangan dianggap note kosong lalu terhapus
+  return {
+    html: doc.content,
+    json: doc.contentJson ?? undefined,
+    incomplete: doc.contentVersion === 3,
+  };
+}
+
+const FIRST_BATCH = 100;
+const MAX_BATCH = 400;
+
+function appendBlocks(
+  editor: NonNullable<ReturnType<typeof useDocumentEditor>>,
+  rows: BlocksPage["blocks"],
+) {
+  const nodes = rows.map((row) => editor.schema.nodeFromJSON(fromBlock(row)));
+  const { state, view } = editor;
+  view.dispatch(
+    state.tr
+      .insert(state.doc.content.size, nodes)
+      .setMeta("addToHistory", false)
+      .setMeta("preventUpdate", true),
+  );
 }
 
 export type MoveTarget = Pick<DocItem, "id" | "title" | "folder" | "secret" | "archived">;
@@ -103,7 +133,7 @@ export function useNoteEditor() {
   return useAtomValue(noteEditorAtom);
 }
 
-function useNoteCover(editor: ReturnType<typeof useDocumentEditor>) {
+function useNoteCover(editor: ReturnType<typeof useDocumentEditor>, loadTick: number) {
   const [cover, setCover] = useState<{ src: string; title: string } | null>(
     null,
   );
@@ -126,12 +156,12 @@ function useNoteCover(editor: ReturnType<typeof useDocumentEditor>) {
     return () => {
       editor.off("update", sync);
     };
-  }, [editor]);
+  }, [editor, loadTick]);
 
   return cover;
 }
 
-function useNoteLabels(editor: ReturnType<typeof useDocumentEditor>) {
+function useNoteLabels(editor: ReturnType<typeof useDocumentEditor>, loadTick: number) {
   const [labels, setLabels] = useState<string[]>([]);
 
   useEffect(() => {
@@ -151,7 +181,7 @@ function useNoteLabels(editor: ReturnType<typeof useDocumentEditor>) {
     return () => {
       editor.off("update", sync);
     };
-  }, [editor]);
+  }, [editor, loadTick]);
 
   return labels;
 }
@@ -210,25 +240,66 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     }),
     [],
   );
+  const [loading, setLoading] = useState(doc.blocksCursor != null);
+  const [loadTick, setLoadTick] = useState(0);
+  const knownBlockIdsRef = useRef(new Set(doc.blockIds ?? []));
   const editor = useDocumentEditor(
     doc.contentJson ?? doc.content,
     slashBridge,
     labelBridge,
     taskMetaBridge,
+    !loading,
   );
   const ai = useAiEdit(editor);
-  const labels = useNoteLabels(editor);
-  const cover = useNoteCover(editor);
+  const labels = useNoteLabels(editor, loadTick);
+  const cover = useNoteCover(editor, loadTick);
   const store = useStore();
 
   // note: dibaca sekali saat mount; atom ini jadi false setelah save pertama
   const startedNewRef = useRef(store.get(isNewNoteAtom));
 
-  const { status, triggerSave, flushPayload } = useAutoSave({
+  const { status, triggerSave, flushPayload, rebaseline } = useAutoSave({
     editor,
     startEmpty: startedNewRef.current,
+    knownBlockIds: knownBlockIdsRef.current,
+    locked: loading,
     onSave: (payload, overrideFolderId) => autoSave(payload, overrideFolderId),
   });
+
+  useEffect(() => {
+    if (!editor || doc.blocksCursor == null) return;
+    let cancelled = false;
+
+    (async () => {
+      let cursor: number | null = doc.blocksCursor ?? null;
+      let size = FIRST_BATCH;
+      try {
+        while (cursor != null) {
+          const page: IApi<BlocksPage> = await request(
+            urls.NoteBlocks(doc.id, cursor, size),
+          );
+          if (cancelled) return;
+          appendBlocks(editor, page.data.blocks);
+          page.data.blocks.forEach((b) => knownBlockIdsRef.current.add(b.id));
+          cursor = page.data.hasMore ? page.data.nextCursor : null;
+          size = Math.min(size * 2, MAX_BATCH);
+        }
+      } catch (err) {
+        // note: tetap terkunci; menyimpan dokumen yang tidak lengkap akan menghapus block yang belum termuat
+        console.error("Failed to load the rest of the note:", err);
+        return;
+      }
+      rebaseline(knownBlockIdsRef.current);
+      editor.setEditable(true, false);
+      setLoading(false);
+      setLoadTick((tick) => tick + 1);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   // note: doc atom isnt refreshed by autosave, so track the last save locally
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -281,9 +352,9 @@ export function EditorSession({ doc }: { doc: DocItem }) {
   const openRelated = useCallback(
     async (id: string) => {
       await saveBeforeLeaving();
-      await navigateTo(id, finalContentOf(editor, doc));
+      await navigateTo(id, finalContentOf(editor, doc, loading));
     },
-    [saveBeforeLeaving, navigateTo, editor, doc],
+    [saveBeforeLeaving, navigateTo, editor, doc, loading],
   );
 
   const addChild = useCallback(async () => {
@@ -353,8 +424,8 @@ export function EditorSession({ doc }: { doc: DocItem }) {
   // note: edit yang belum kena debounce harus disimpan lewat persist dulu, closeEditor hanya menyimpan kalau autosave pernah jalan
   const close = useCallback(async () => {
     await saveBeforeLeaving();
-    await closeEditor(finalContentOf(editor, doc));
-  }, [saveBeforeLeaving, editor, closeEditor, doc]);
+    await closeEditor(finalContentOf(editor, doc, loading));
+  }, [saveBeforeLeaving, editor, closeEditor, doc, loading]);
 
   const menus = (
     <>

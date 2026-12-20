@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { MobileNewNoteButton } from "@/components/common/mobile-new-note-button";
+import { MobileNewTodoButton } from "@/components/common/mobile-new-todo-button";
 import { AllNotesIcon, TodoIcon } from "@/components/icons";
 
 type Tab = {
@@ -52,7 +53,7 @@ export function MobileTabBar() {
           );
         })}
       </div>
-      <MobileNewNoteButton />
+      {pathname === "/todos" ? <MobileNewTodoButton /> : <MobileNewNoteButton />}
     </nav>
   );
 }
