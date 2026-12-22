@@ -15,6 +15,7 @@ const BLOCK_TYPES = [
   "table",
   "image",
   "linkCard",
+  "reminder",
 ];
 
 function ensureIds(state: EditorState): Transaction | null {

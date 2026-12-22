@@ -1431,6 +1431,24 @@ textarea {
 [data-theme="light"] .main-layout {
     scrollbar-color: auto;
 }
+@media (max-width: 767px) {
+    /* note: scrollbar-color mematikan styling ::-webkit-scrollbar, jadi direset dulu; thumb bawaan HP terlalu tipis untuk dipegang */
+    .main-layout {
+        scrollbar-color: auto;
+    }
+    .main-layout::-webkit-scrollbar {
+        width: 10px;
+    }
+    .main-layout::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .main-layout::-webkit-scrollbar-thumb {
+        background: var(--line-2);
+        background-clip: content-box;
+        border: 2px solid transparent;
+        border-radius: 9999px;
+    }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -1663,3 +1681,132 @@ textarea {
 :root:not([data-theme="light"]) .rich-highlight[data-color="red"] { --hl: oklch(0.62 0.19 25 / 0.32); }
 :root:not([data-theme="light"]) .rich-highlight[data-color="green"] { --hl: oklch(0.72 0.15 150 / 0.3); }
 :root:not([data-theme="light"]) .rich-highlight[data-color="blue"] { --hl: oklch(0.65 0.15 245 / 0.32); }
+
+.rich-reminder-wrap {
+    display: block;
+    margin: 12px 0;
+}
+
+.rich-content .rich-reminder,
+.rich-readonly .rich-reminder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.rich-reminder-wrap[data-selected="true"] .rich-reminder {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.rich-reminder-icon {
+    flex: none;
+    color: var(--ink-3);
+}
+
+.rich-reminder-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.rich-reminder-title {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+    outline: none;
+}
+
+.rich-reminder-title::placeholder {
+    color: var(--ink-3);
+}
+
+.rich-reminder-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 0.75rem;
+    color: var(--ink-2);
+    cursor: pointer;
+}
+
+.rich-reminder-date:hover:not(:disabled) {
+    color: var(--ink);
+}
+
+.rich-reminder-count {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex: none;
+    line-height: 1.1;
+}
+
+.rich-reminder-days {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.rich-reminder-unit {
+    font-size: 0.6875rem;
+    color: var(--ink-3);
+}
+
+.rich-reminder[data-overdue="true"] .rich-reminder-days {
+    color: #e06c75;
+}
+
+.rich-readonly .rich-reminder {
+    gap: 8px;
+    padding: 6px 10px;
+    margin: 6px 0;
+    font-size: 0.75rem;
+}
+
+.rich-readonly .rich-reminder svg.rich-reminder-icon {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.rich-readonly .rich-reminder .rich-reminder-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+}
+
+.rich-readonly .rich-reminder .rich-reminder-count {
+    flex: none;
+    font-weight: 600;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.rich-readonly .rich-reminder[data-overdue="true"] .rich-reminder-count {
+    color: #e06c75;
+}

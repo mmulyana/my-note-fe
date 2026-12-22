@@ -1,4 +1,5 @@
-import { renderBadges } from "@/components/editor/task-badges-dom";
+import { bellIcon, renderBadges } from "@/components/editor/task-badges-dom";
+import { reminderCountdown } from "@/lib/reminder";
 import Prism from "prismjs";
 import "prismjs/components/prism-typescript";
 import "prismjs/components/prism-jsx";
@@ -57,8 +58,10 @@ const previewCache = new Map<string, string>();
 export function highlightPreviewHtml(html: string): string {
   const hasCode = html.includes("<pre");
   const hasTaskMeta = html.includes("data-priority") || html.includes("data-deadline") || html.includes("data-tags");
-  if (!hasCode && !hasTaskMeta) return html;
-  const cached = previewCache.get(html);
+  const hasReminder = html.includes('data-type="reminder"');
+  if (!hasCode && !hasTaskMeta && !hasReminder) return html;
+  // note: sisa waktu reminder bergantung pada jam sekarang, jadi hasilnya tidak boleh di-cache
+  const cached = hasReminder ? undefined : previewCache.get(html);
   if (cached !== undefined) return cached;
 
   const doc = new DOMParser().parseFromString(html, "text/html");
@@ -71,6 +74,28 @@ export function highlightPreviewHtml(html: string): string {
       renderBadges(priority, deadline, li.getAttribute("data-checked") === "true", true, tags),
     );
   });
+  const now = new Date();
+  doc.querySelectorAll<HTMLElement>('div[data-type="reminder"]').forEach((el) => {
+    const countdown = reminderCountdown(
+      el.getAttribute("data-date") ?? "",
+      el.getAttribute("data-time") ?? "",
+      now,
+    );
+    const title = el.getAttribute("data-title") || "Reminder";
+
+    const main = document.createElement("span");
+    main.className = "rich-reminder-title";
+    main.textContent = title;
+    el.replaceChildren(bellIcon(), main);
+
+    if (countdown) {
+      const count = document.createElement("span");
+      count.className = "rich-reminder-count";
+      count.textContent = `${countdown.value} ${countdown.unit}`.trim();
+      el.appendChild(count);
+      if (countdown.overdue) el.setAttribute("data-overdue", "true");
+    }
+  });
   doc.querySelectorAll("pre > code").forEach((code) => {
     const language =
       Array.from(code.classList)
@@ -81,7 +106,7 @@ export function highlightPreviewHtml(html: string): string {
   });
 
   const result = doc.body.innerHTML;
-  previewCache.set(html, result);
+  if (!hasReminder) previewCache.set(html, result);
   return result;
 }
 
