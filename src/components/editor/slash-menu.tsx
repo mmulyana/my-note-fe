@@ -8,6 +8,7 @@ import {
   IconList,
   IconListNumbers,
   IconPhoto,
+  IconBellRinging,
   IconPin,
   IconPinFilled,
   IconTable,
@@ -133,6 +134,15 @@ export function SlashMenu({
         icon: <IconPhoto size={15} />,
         keywords: ["image", "photo", "picture", "img"],
         action: "image",
+      },
+      {
+        id: "reminder",
+        title: "Reminder",
+        group: "Blocks",
+        icon: <IconBellRinging size={15} />,
+        keywords: ["reminder", "countdown", "deadline", "date", "days"],
+        run: (c) =>
+          c.insertContent([{ type: "reminder" }, { type: "paragraph" }]),
       },
       {
         id: "label",

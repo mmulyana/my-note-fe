@@ -8,6 +8,7 @@ import { CustomTaskItem } from "../components/editor/extensions/custom-task-item
 import { CustomCodeBlock } from "../components/editor/extensions/code-block";
 import { CustomImage } from "../components/editor/extensions/image";
 import { LinkCard } from "../components/editor/extensions/link-card";
+import { Reminder } from "../components/editor/extensions/reminder";
 import { LabelTag } from "../components/editor/extensions/label-tag";
 import { MarkdownPaste } from "../components/editor/extensions/markdown-paste";
 import { TaskMetaCommand } from "../components/editor/extensions/task-meta-command";
@@ -44,6 +45,7 @@ export function useDocumentEditor(
       TableHeader,
       TableCell,
       LinkCard,
+      Reminder,
       LabelTag.configure({ bridge: labelBridge }),
       Markdown,
       MarkdownPaste,
