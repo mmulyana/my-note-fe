@@ -198,7 +198,7 @@ export default function TodosPage({ completed = false }: { completed?: boolean }
           actionsSlot,
         )}
       {/* note: padding kanan selebar sidebar (var diatur sidebar, 0 di mobile) supaya daftar berada di tengah layar, bukan di tengah area konten */}
-      <div className="pr-[var(--app-sidebar-width,16rem)]">
+      <div className="pr-[calc(var(--app-sidebar-width,16rem)+7px)]">
         {!completed && (
           <div className="mx-auto w-full max-w-3xl pb-2.5 max-md:hidden">
             <TodoComposer />

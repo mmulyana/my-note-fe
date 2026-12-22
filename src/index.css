@@ -1431,6 +1431,24 @@ textarea {
 [data-theme="light"] .main-layout {
     scrollbar-color: auto;
 }
+@media (max-width: 767px) {
+    /* note: scrollbar-color mematikan styling ::-webkit-scrollbar, jadi direset dulu; thumb bawaan HP terlalu tipis untuk dipegang */
+    .main-layout {
+        scrollbar-color: auto;
+    }
+    .main-layout::-webkit-scrollbar {
+        width: 10px;
+    }
+    .main-layout::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .main-layout::-webkit-scrollbar-thumb {
+        background: var(--line-2);
+        background-clip: content-box;
+        border: 2px solid transparent;
+        border-radius: 9999px;
+    }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);

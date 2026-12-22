@@ -47,8 +47,8 @@ interface SlashMenuProps {
   keyHandlerRef: { current: (event: KeyboardEvent) => boolean };
 }
 
-const MENU_W = 224;
-const FLIP_BELOW = 280;
+const MENU_W = 288;
+const FLIP_BELOW = 380;
 
 // note: entry point for the "/" menu; AI, blocks, image, label, pin and folder
 export function SlashMenu({
@@ -67,7 +67,7 @@ export function SlashMenu({
         id: "ai",
         title: "Ask AI",
         group: "AI",
-        icon: <SparklesIcon className="size-[15px]" />,
+        icon: <SparklesIcon className="size-[19px]" />,
         keywords: ["ai", "write", "generate", "assistant"],
         action: "ai",
       },
@@ -75,7 +75,7 @@ export function SlashMenu({
         id: "text",
         title: "Text",
         group: "Blocks",
-        icon: <IconTypography size={15} />,
+        icon: <IconTypography size={19} />,
         keywords: ["text", "paragraph", "plain"],
         run: (c) => c.setParagraph(),
       },
@@ -83,7 +83,7 @@ export function SlashMenu({
         id: "h1",
         title: "Heading 1",
         group: "Blocks",
-        icon: <IconH1 size={15} />,
+        icon: <IconH1 size={19} />,
         keywords: ["heading", "h1", "title", "big"],
         run: (c) => c.setHeading({ level: 1 }),
       },
@@ -91,7 +91,7 @@ export function SlashMenu({
         id: "h2",
         title: "Heading 2",
         group: "Blocks",
-        icon: <IconH2 size={15} />,
+        icon: <IconH2 size={19} />,
         keywords: ["heading", "h2", "subtitle"],
         run: (c) => c.setHeading({ level: 2 }),
       },
@@ -99,7 +99,7 @@ export function SlashMenu({
         id: "bullet",
         title: "Bulleted list",
         group: "Blocks",
-        icon: <IconList size={15} />,
+        icon: <IconList size={19} />,
         keywords: ["list", "bullet", "ul", "unordered"],
         run: (c) => c.toggleBulletList(),
       },
@@ -107,7 +107,7 @@ export function SlashMenu({
         id: "numbered",
         title: "Numbered list",
         group: "Blocks",
-        icon: <IconListNumbers size={15} />,
+        icon: <IconListNumbers size={19} />,
         keywords: ["list", "numbered", "ordered", "ol"],
         run: (c) => c.toggleOrderedList(),
       },
@@ -115,7 +115,7 @@ export function SlashMenu({
         id: "checkbox",
         title: "Checkbox",
         group: "Blocks",
-        icon: <IconCheckbox size={15} />,
+        icon: <IconCheckbox size={19} />,
         keywords: ["checkbox", "task", "todo", "check"],
         run: (c) => c.toggleTaskList(),
       },
@@ -123,7 +123,7 @@ export function SlashMenu({
         id: "table",
         title: "Table",
         group: "Blocks",
-        icon: <IconTable size={15} />,
+        icon: <IconTable size={19} />,
         keywords: ["table", "grid", "rows", "columns"],
         run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
       },
@@ -131,7 +131,7 @@ export function SlashMenu({
         id: "image",
         title: "Add image",
         group: "Blocks",
-        icon: <IconPhoto size={15} />,
+        icon: <IconPhoto size={19} />,
         keywords: ["image", "photo", "picture", "img"],
         action: "image",
       },
@@ -139,7 +139,7 @@ export function SlashMenu({
         id: "reminder",
         title: "Reminder",
         group: "Blocks",
-        icon: <IconBellRinging size={15} />,
+        icon: <IconBellRinging size={19} />,
         keywords: ["reminder", "countdown", "deadline", "date", "days"],
         run: (c) =>
           c.insertContent([{ type: "reminder" }, { type: "paragraph" }]),
@@ -148,7 +148,7 @@ export function SlashMenu({
         id: "label",
         title: "Label",
         group: "Blocks",
-        icon: <IconTagFilled size={15} />,
+        icon: <IconTagFilled size={19} />,
         keywords: ["label", "tag", "hashtag"],
         run: (c) => c.insertContent("#"),
       },
@@ -156,7 +156,7 @@ export function SlashMenu({
         id: "pin",
         title: pinned ? "Unpin note" : "Pin note",
         group: "Note",
-        icon: pinned ? <IconPinFilled size={15} /> : <IconPin size={15} />,
+        icon: pinned ? <IconPinFilled size={19} /> : <IconPin size={19} />,
         keywords: ["pin", "unpin", "favorite"],
         action: "pin",
       },
@@ -164,7 +164,7 @@ export function SlashMenu({
         id: "folder",
         title: "Move to folder",
         group: "Note",
-        icon: <IconFolderFilled size={15} />,
+        icon: <IconFolderFilled size={19} />,
         keywords: ["folder", "move"],
         action: "folder",
       },
@@ -263,7 +263,7 @@ export function SlashMenu({
       id="slash-menu"
       role="listbox"
       aria-label="Commands"
-      className="thin-scroll fixed z-60 max-h-64 overflow-y-auto rounded-xl border border-line-2 bg-surface p-1 shadow-card-lg"
+      className="thin-scroll fixed z-60 max-h-96 overflow-y-auto rounded-xl border border-line-2 bg-surface p-1.5 shadow-card-lg"
       style={{
         left,
         width: MENU_W,
@@ -279,7 +279,7 @@ export function SlashMenu({
           {(index === 0 || filtered[index - 1].group !== item.group) && (
             <div
               aria-hidden
-              className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-[0.08em] text-ink-3"
+              className="px-2.5 pt-2 pb-1 text-[11px] uppercase tracking-[0.08em] text-ink-3"
             >
               {item.group}
             </div>
@@ -294,7 +294,7 @@ export function SlashMenu({
             onClick={() => pick(item)}
             onMouseEnter={() => setActive(index)}
             className={cn(
-              "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-ink-2 outline-none cursor-pointer",
+              "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[15px] text-ink-2 outline-none cursor-pointer",
               index === active && "bg-surface-hi text-ink",
             )}
           >

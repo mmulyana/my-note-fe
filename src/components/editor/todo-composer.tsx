@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { IconCalendar, IconFlag, IconPlus, IconTag } from "@tabler/icons-react";
 import { DatePicker } from "@/components/editor/date-picker";
@@ -23,6 +24,15 @@ const COMMANDS: { key: MetaKey; icon: React.ReactNode }[] = [
   { key: "priority", icon: <IconFlag size={15} /> },
   { key: "tags", icon: <IconTag size={15} /> },
 ];
+
+const MENU_WIDTH = 200;
+
+function menuPlacement(rect: DOMRect, above: boolean) {
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - MENU_WIDTH - 8));
+  return above
+    ? { left, bottom: window.innerHeight - rect.top + 6 }
+    : { left, top: rect.bottom + 6 };
+}
 
 // note: "@" hanya dianggap perintah kalau berada di awal kata, seperti di editor note
 function findToken(value: string, caret: number): { start: number; query: string } | null {
@@ -188,14 +198,14 @@ export function TodoInput({
         )}
       </div>
 
-      {menuOpen && (
+      {menuOpen && inputRef.current && createPortal(
         <div
           role="listbox"
           aria-label="Todo details"
-          className={cn(
-            "absolute left-0 z-30 w-50 rounded-xl border border-line-2 bg-surface p-1 shadow-card-lg",
-            menuAbove ? "bottom-full mb-1.5" : "top-full mt-1.5",
-          )}
+          data-picker-shell
+          // note: sheet memotong anak absolut (overflow hidden) dan dialog modal mematikan pointer-events body
+          className="pointer-events-auto fixed z-60 w-50 rounded-xl border border-line-2 bg-surface p-1 shadow-card-lg"
+          style={menuPlacement(inputRef.current.getBoundingClientRect(), menuAbove)}
           onMouseDown={(e) => e.preventDefault()}
         >
           {items.map((item, index) => (
@@ -216,7 +226,8 @@ export function TodoInput({
               <span>@{item.key}</span>
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
 
       {picker && (
