@@ -116,6 +116,7 @@ export function ReminderView({
                 if (!value) setOpen(false);
               }}
               onCancel={() => setOpen(false)}
+              hideClear
             />
             <div className="flex items-center gap-2 border-t border-line px-3 py-2">
               <label
@@ -141,6 +142,20 @@ export function ReminderView({
                 </button>
               )}
             </div>
+            {target && (
+              <div className="px-2 pb-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateAttributes({ date: "", time: "" });
+                    setOpen(false);
+                  }}
+                  className="h-7 w-full cursor-pointer rounded-lg border border-line text-[11px] font-medium text-ink-3 transition-colors hover:text-red-500"
+                >
+                  Clear deadline
+                </button>
+              </div>
+            )}
           </div>,
           document.body,
         )}

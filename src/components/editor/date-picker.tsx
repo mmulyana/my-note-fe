@@ -20,13 +20,14 @@ interface DatePickerProps {
   value: string | null;
   onPick: (value: string | null) => void;
   onCancel: () => void;
+  hideClear?: boolean;
 }
 
 const WEEK_OPTS = { weekStartsOn: 1 } as const;
 
 const toValue = (date: Date) => format(date, "yyyy-MM-dd");
 
-export function DatePicker({ value, onPick, onCancel }: DatePickerProps) {
+export function DatePicker({ value, onPick, onCancel, hideClear = false }: DatePickerProps) {
   const parsed = value ? parseISO(value) : null;
   const selected = parsed && isValid(parsed) ? parsed : null;
   const today = new Date();
@@ -142,7 +143,7 @@ export function DatePicker({ value, onPick, onCancel }: DatePickerProps) {
         })}
       </div>
 
-      {selected && (
+      {selected && !hideClear && (
         <button
           type="button"
           onClick={() => onPick(null)}
