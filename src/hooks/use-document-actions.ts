@@ -175,6 +175,31 @@ export function useDocumentActions() {
     [store],
   );
 
+  const openNewFromTemplate = useCallback(
+    async (templateId: string) => {
+      const id = newId();
+      const folderId = pathname.match(/^\/folder\/([^/]+)/)?.[1] ?? null;
+      try {
+        await request(urls.TemplateNotes(templateId), {
+          method: "POST",
+          body: { id, folderId },
+        });
+      } catch (err) {
+        console.error("Failed to create note from template:", err);
+        return;
+      }
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
+      queryClient.invalidateQueries({ queryKey: ["labels"] });
+      if (isMobile) {
+        navigate(`/note/${id}`);
+        return;
+      }
+      const doc = await fetchNoteDoc(id);
+      if (doc) showNoteDoc(doc);
+    },
+    [pathname, queryClient, isMobile, navigate, fetchNoteDoc, showNoteDoc],
+  );
+
   const openNoteData = useCallback(
     async (id: string) => {
       const doc = await fetchNoteDoc(id);
@@ -389,6 +414,7 @@ export function useDocumentActions() {
   return {
     openNew,
     openNewWith,
+    openNewFromTemplate,
     openNewChild,
     openRelated,
     openNote,

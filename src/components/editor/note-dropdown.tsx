@@ -5,6 +5,7 @@ import {
   IconPhoto,
   IconPlus,
   IconSubtask,
+  IconTemplate,
 } from "@tabler/icons-react";
 import {
   ArchiveIcon,
@@ -21,6 +22,7 @@ import {
 import { FolderPicker } from "@/components/editor/folder-picker";
 import { ThumbnailStyleDialog } from "@/components/editor/thumbnail-style-dialog";
 import { MoveToDialog } from "@/components/editor/move-to-dialog";
+import { SaveTemplateDialog } from "@/components/editor/save-template-dialog";
 import type { MoveTarget } from "@/components/editor/session";
 import type { CoverStyle } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -67,6 +69,7 @@ export function NoteDropdown({
 }: NoteDropdownProps) {
   const [styleOpen, setStyleOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [panel, setPanel] = useState<"main" | "folder">("main");
 
   const mainPanel = (
@@ -119,6 +122,19 @@ export function NoteDropdown({
         >
           <IconSubtask className="size-3.5" />
           Move to…
+        </DropdownMenuItem>
+      )}
+
+      {moveTo && (
+        <DropdownMenuItem
+          className="flex items-center gap-2.5 text-[13px] rounded-none cursor-pointer dark:text-white/50"
+          onClick={(e) => {
+            e.stopPropagation();
+            setTemplateOpen(true);
+          }}
+        >
+          <IconTemplate className="size-3.5" />
+          Save as template
         </DropdownMenuItem>
       )}
 
@@ -230,6 +246,15 @@ export function NoteDropdown({
           noteId={moveTo.noteId}
           currentParentId={moveTo.currentParentId}
           onMove={moveTo.onMove}
+        />
+      )}
+
+      {moveTo && (
+        <SaveTemplateDialog
+          open={templateOpen}
+          onOpenChange={setTemplateOpen}
+          noteId={moveTo.noteId}
+          defaultName={cover?.title}
         />
       )}
 

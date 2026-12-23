@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useDocumentActions } from "@/hooks/use-document-actions";
 import { NOTE_TEMPLATES } from "@/lib/note-templates";
+import { MyTemplates } from "@/components/common/my-templates";
 
 interface NewNoteButtonProps {
   sidebar: boolean;
@@ -17,7 +18,7 @@ interface NewNoteButtonProps {
 }
 
 export default function NewNoteButton({ sidebar, triggerClassName }: NewNoteButtonProps) {
-  const { openNew, openNewWith } = useDocumentActions();
+  const { openNew, openNewWith, openNewFromTemplate } = useDocumentActions();
 
   const menu = (
     <DropdownMenuContent
@@ -41,6 +42,7 @@ export default function NewNoteButton({ sidebar, triggerClassName }: NewNoteButt
           {label}
         </DropdownMenuItem>
       ))}
+          <MyTemplates onPick={openNewFromTemplate} />
     </DropdownMenuContent>
   );
 
