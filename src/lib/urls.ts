@@ -9,6 +9,9 @@ export const urls = {
   NoteFlags: (id: string) => `/notes/${id}/flags`,
   NotesFolder: "/notes/folder",
   NoteParent: (id: string) => `/notes/${id}/parent`,
+  Templates: "/templates",
+  Template: (id: string) => `/templates/${id}`,
+  TemplateNotes: (id: string) => `/templates/${id}/notes`,
   Todos: "/todos",
   TodoTags: "/todos/tags",
   TodosGroupedByDate: (from: string, to: string, tz: string) =>

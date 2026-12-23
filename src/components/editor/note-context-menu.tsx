@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useSetAtom } from "jotai";
-import { IconChecks, IconSubtask } from "@tabler/icons-react";
+import { IconChecks, IconSubtask, IconTemplate } from "@tabler/icons-react";
 import { MoveToDialog } from "@/components/editor/move-to-dialog";
+import { SaveTemplateDialog } from "@/components/editor/save-template-dialog";
 import {
   ArchiveIcon,
   LockIcon,
@@ -31,6 +32,7 @@ export function NoteContextMenu({ doc, disabled, children }: NoteContextMenuProp
   const { setFlags, setParent, remove } = useNoteActions();
   const setSelected = useSetAtom(selectedNoteIdsAtom);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
 
   if (disabled) return <>{children}</>;
 
@@ -42,6 +44,10 @@ export function NoteContextMenu({ doc, disabled, children }: NoteContextMenuProp
         <ContextMenuItem className={itemClass} onSelect={() => setMoveOpen(true)}>
           <IconSubtask className="size-3.5" />
           Move to…
+        </ContextMenuItem>
+        <ContextMenuItem className={itemClass} onSelect={() => setTemplateOpen(true)}>
+          <IconTemplate className="size-3.5" />
+          Save as template
         </ContextMenuItem>
         <ContextMenuItem
           className={itemClass}
@@ -78,6 +84,12 @@ export function NoteContextMenu({ doc, disabled, children }: NoteContextMenuProp
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
+    <SaveTemplateDialog
+      open={templateOpen}
+      onOpenChange={setTemplateOpen}
+      noteId={doc.id}
+      defaultName={doc.title}
+    />
     <MoveToDialog
       open={moveOpen}
       onOpenChange={setMoveOpen}
