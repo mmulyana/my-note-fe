@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { NotesBoard } from "@/components/editor/notes-board";
-import { homeViewAtom } from "@/store/home-view";
+import { boardViewAtom } from "@/store/home-view";
 import { IconFileText } from "@tabler/icons-react";
 import { InfiniteSentinel } from "@/components/common/infinite-sentinel";
 import { useApi } from "@/hooks/use-api";
@@ -14,7 +14,7 @@ import { urls } from "@/lib/urls";
 const noopReorder = async () => {};
 
 export default function LabelPage() {
-  const view = useAtomValue(homeViewAtom);
+  const view = useAtomValue(boardViewAtom);
   const { name: labelName } = useParams<{ name: string }>();
 
   const { data: labelsData } = useApi<IApi<{ id: string; name: string }[]>>({

@@ -7,7 +7,7 @@ import { DocumentCard } from "@/components/editor/document-card";
 import { NoteContextMenu } from "@/components/editor/note-context-menu";
 import { useColumnCount } from "@/hooks/use-column-count";
 import type { DocItem } from "@/lib/types";
-import { NOTE_DRAG_TYPE, selectedNoteIdsAtom, type HomeView } from "@/store/home-view";
+import { NOTE_DRAG_TYPE, selectedNoteIdsAtom, type BoardView } from "@/store/home-view";
 import { cn } from "@/lib/utils";
 import { watchNativeDrag } from "@/lib/drag";
 
@@ -19,7 +19,7 @@ export type ReorderMove = {
 
 interface NotesBoardProps {
   docs: DocItem[];
-  view: HomeView;
+  view: BoardView;
   arranging: boolean;
   onReorder: (move: ReorderMove) => Promise<void>;
 }
@@ -175,7 +175,7 @@ function SortableCard({
   doc: DocItem;
   index: number;
   arranging: boolean;
-  view: HomeView;
+  view: BoardView;
 }) {
   const [selectedIds, setSelectedIds] = useAtom(selectedNoteIdsAtom);
   const selecting = selectedIds.length > 0;

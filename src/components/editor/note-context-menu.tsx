@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { useSetAtom } from "jotai";
+import { useSetAtom, useStore } from "jotai";
 import { IconChecks, IconSubtask, IconTemplate } from "@tabler/icons-react";
 import { MoveToDialog } from "@/components/editor/move-to-dialog";
 import { SaveTemplateDialog } from "@/components/editor/save-template-dialog";
+import { noteEditorAtom, type MoveTarget } from "@/components/editor/session";
 import {
   ArchiveIcon,
   LockIcon,
@@ -31,6 +32,13 @@ const itemClass =
 export function NoteContextMenu({ doc, disabled, children }: NoteContextMenuProps) {
   const { setFlags, setParent, remove } = useNoteActions();
   const setSelected = useSetAtom(selectedNoteIdsAtom);
+  const store = useStore();
+  const move = (target: MoveTarget | null) => {
+    const open = store.get(noteEditorAtom);
+    return open?.doc.id === doc.id
+      ? open.moveToParent(target)
+      : setParent(doc.id, target?.id ?? null);
+  };
   const [moveOpen, setMoveOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
 
@@ -95,7 +103,7 @@ export function NoteContextMenu({ doc, disabled, children }: NoteContextMenuProp
       onOpenChange={setMoveOpen}
       noteId={doc.id}
       currentParentId={doc.parentId}
-      onMove={(target) => setParent(doc.id, target?.id ?? null)}
+      onMove={move}
     />
     </>
   );

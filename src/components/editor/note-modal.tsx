@@ -1,22 +1,20 @@
 import { useEffect } from "react";
 import { useAtom, useAtomValue } from "jotai";
-import { noteModalOpenAtom, noteViewAtom } from "@/store/document";
-import { IconMaximize, IconPhoto, IconPin, IconPinFilled } from "@tabler/icons-react";
-import { morphToNotePage } from "@/lib/note-page-morph";
+import { noteModalOpenAtom, noteSurfaceAtom, noteViewAtom } from "@/store/document";
 import { cn } from "@/lib/utils";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { EditorBody } from ".";
 import { useNoteEditor } from "./session";
-import { NoteDropdown } from "./note-dropdown";
+import { NoteHeader } from "./note-header";
 import { CoverHeader } from "./cover-header";
-import { ParentCrumb, SubNotesCards, SubNotesToggle } from "./sub-notes";
+import { SubNotesCards } from "./sub-notes";
 
 export function NoteModal() {
   const note = useNoteEditor();
   const open = useAtomValue(noteModalOpenAtom);
   const [view, setView] = useAtom(noteViewAtom);
   const panelOpen = view === "children" && (note?.doc.children?.length ?? 0) > 0;
-  const navigate = useNavigate();
+  const inPane = useAtomValue(noteSurfaceAtom) === "pane";
   const { pathname } = useLocation();
   const isNotePage = pathname.startsWith("/note/");
   const close = note?.close;
@@ -24,7 +22,8 @@ export function NoteModal() {
   useEffect(() => {
     if (!close || isNotePage) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // note: menu dan dialog di atas note memakai Escape untuk menutup dirinya sendiri
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       if (panelOpen) setView("note");
       else close();
     };
@@ -32,7 +31,7 @@ export function NoteModal() {
     return () => document.removeEventListener("keydown", handler);
   }, [close, isNotePage, panelOpen, setView]);
 
-  if (!open || isNotePage) return null;
+  if (!open || isNotePage || inPane) return null;
 
   return (
     <div
@@ -57,74 +56,7 @@ export function NoteModal() {
           aria-busy={note.switching}
         >
         <CoverHeader className="rounded-t-[16px]" />
-        <header className="flex items-center gap-2 px-[18px] pt-[14px] pb-2.5">
-          {note.doc.parent && <ParentCrumb />}
-          <span className="min-w-0 truncate text-[11px] text-ink-3">
-            {note.updatedText}
-          </span>
-          {!note.cover && (
-            <button
-              type="button"
-              onClick={note.onCoverPick}
-              disabled={note.coverBusy}
-              className={cn(
-                "flex h-6 flex-none cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11px] text-ink-3 outline-none transition-[opacity,background,color] hover:bg-surface-hi hover:text-ink focus-visible:opacity-100",
-                !note.coverBusy && "opacity-0 group-hover/note:opacity-100",
-              )}
-            >
-              <IconPhoto size={13} />
-              {note.coverBusy ? "Uploading" : "Add cover"}
-            </button>
-          )}
-          <div className="ml-auto flex items-center gap-1 shrink-0">
-            <SubNotesToggle />
-            <button
-              type="button"
-              onClick={note.onPinned}
-              className={cn(
-                "grid place-items-center w-7 h-7 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink outline-none cursor-pointer",
-                note.doc.pinned && "text-amber-500 hover:text-amber-500 focus-visible:text-amber-500",
-              )}
-              aria-pressed={Boolean(note.doc.pinned)}
-              aria-label={note.doc.pinned ? "Unpin note" : "Pin note"}
-              title={note.doc.pinned ? "Unpin note" : "Pin note"}
-            >
-              {note.doc.pinned ? <IconPinFilled size={15} /> : <IconPin size={15} />}
-            </button>
-            <button
-              type="button"
-              onClick={() => void morphToNotePage(() => navigate(`/note/${note.doc.id}`))}
-              className="grid place-items-center w-7 h-7 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink outline-none cursor-pointer"
-              aria-label="Open as page"
-              title="Open as page"
-            >
-              <IconMaximize size={15} />
-            </button>
-            <NoteDropdown
-              folderAlways
-              folderId={note.folderId}
-              onFolderChange={note.onFolderChange}
-              folderLocked={Boolean(note.doc.parent)}
-              moveTo={
-                note.isNew
-                  ? undefined
-                  : {
-                      noteId: note.doc.id,
-                      currentParentId: note.doc.parentId,
-                      onMove: note.moveToParent,
-                    }
-              }
-              onAddSubNote={note.isNew ? undefined : note.addChild}
-              onDelete={note.onDelete}
-              onArchive={note.onArchive}
-              onSecret={note.onSecret}
-              secret={note.doc.secret}
-              cover={note.cover}
-              onAddCover={note.onCoverPick}
-              onCoverStyle={note.onCoverStyle}
-            />
-          </div>
-        </header>
+        <NoteHeader note={note} subNotesToggle />
         <div>
           <div className="flex flex-col gap-2.5 px-[18px] pt-0 pb-3.5">
             <EditorBody />

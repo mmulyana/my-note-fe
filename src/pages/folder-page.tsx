@@ -42,13 +42,13 @@ import { request } from "@/lib/api-client";
 import type { DocItem, Folder, IApi, Notes } from "@/lib/types";
 import { toDocItem } from "@/lib/utils";
 import { urls } from "@/lib/urls";
-import { homeViewAtom } from "@/store/home-view";
+import { boardViewAtom } from "@/store/home-view";
 import { topbarActionsSlotAtom, topbarTitleSlotAtom } from "@/store/topbar";
 
 const noopReorder = async () => {};
 
 export default function FolderPage() {
-  const view = useAtomValue(homeViewAtom);
+  const view = useAtomValue(boardViewAtom);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

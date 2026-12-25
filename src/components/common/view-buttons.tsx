@@ -3,6 +3,7 @@ import {
   IconArrowsMove,
   IconLayoutDashboard,
   IconLayoutGrid,
+  IconLayoutSidebar,
 } from "@tabler/icons-react";
 import { ButtonGroupSeparator } from "@/components/ui/button-group";
 import type { HomeView } from "@/store/home-view";
@@ -13,6 +14,7 @@ const VIEWS: { value: HomeView; label: string; Icon: typeof IconLayoutGrid }[] =
   [
     { value: "grid", label: "Grid view", Icon: IconLayoutGrid },
     { value: "masonry", label: "Masonry view", Icon: IconLayoutDashboard },
+    { value: "split", label: "Split view", Icon: IconLayoutSidebar },
   ];
 
 const separatorClass = "bg-line-2 data-vertical:h-4 data-vertical:self-center";
@@ -23,6 +25,7 @@ interface ViewButtonsProps {
   arranging?: boolean;
   onArrangingChange?: (arranging: boolean) => void;
   last?: boolean;
+  split?: boolean;
 }
 
 export function ViewButtons({
@@ -31,12 +34,14 @@ export function ViewButtons({
   arranging,
   onArrangingChange,
   last,
+  split,
 }: ViewButtonsProps) {
   const hasReorder = Boolean(onArrangingChange);
+  const views = split ? VIEWS : VIEWS.filter(({ value }) => value !== "split");
 
   return (
     <>
-      {VIEWS.map(({ value, label, Icon }, i) => (
+      {views.map(({ value, label, Icon }, i) => (
         <Fragment key={value}>
           {i > 0 && <ButtonGroupSeparator className={separatorClass} />}
           <button
@@ -48,7 +53,7 @@ export function ViewButtons({
             className={cn(
               triggerClass,
               i === 0 && "rounded-l-full",
-              i === VIEWS.length - 1 && !hasReorder && last && "rounded-r-full",
+              i === views.length - 1 && !hasReorder && last && "rounded-r-full",
               view === value && cn(triggerActiveClass, "bg-ink/10"),
             )}
           >

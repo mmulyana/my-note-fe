@@ -15,7 +15,11 @@ export function SearchBar() {
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !query) return;
+          e.preventDefault();
+          setQuery("");
+        }}
         placeholder="Search notes…"
         aria-label="Search notes"
         className="h-8 w-full rounded-[8px] bg-line/60 pl-9 pr-9 text-sm text-ink placeholder:text-ink-3 outline-none transition-[border-color,box-shadow] duration-150"
