@@ -8,12 +8,9 @@ import {
   hasChangedAtom,
   isNewNoteAtom,
   editingFolderIdAtom,
-  leaveNoteAtom,
   noteModalOpenAtom,
-  noteSurfaceAtom,
   noteSwitchingAtom,
   noteViewAtom,
-  resetEditingAtom,
 } from "@/store/document";
 import type { CoverStyle, DocItem, DocumentPayload, NoteCoverImage, NoteDetail, NoteFlags } from "@/lib/types";
 import { assembleDoc } from "@/lib/blocks";
@@ -63,23 +60,19 @@ export function useDocumentActions() {
   const { pathname } = useLocation();
   const isMobile = useIsMobile();
 
-  const resetEditing = useCallback(() => store.set(resetEditingAtom), [store]);
-
-  // note: di panel, note lain bisa dibuka saat note sebelumnya masih terbuka; perubahan yang belum tersimpan harus dikirim dulu sebelum editingId berganti
-  const leavePane = useCallback(async () => {
-    const leave = store.get(leaveNoteAtom);
-    if (store.get(noteSurfaceAtom) !== "pane" || !leave) return;
-    if (!store.get(noteSwitchingAtom)) store.set(noteSwitchingAtom, "new");
-    await leave.run();
+  const resetEditing = useCallback(() => {
+    store.set(editingIdAtom, null);
+    store.set(editingDocAtom, null);
+    store.set(hasChangedAtom, false);
+    store.set(isNewNoteAtom, false);
+    store.set(editingFolderIdAtom, null);
+    store.set(noteModalOpenAtom, false);
+    store.set(noteSwitchingAtom, null);
+    store.set(noteViewAtom, "note");
   }, [store]);
 
   const openNewWith = useCallback(
-    async (content: string) => {
-      if (store.get(editingIdAtom)) {
-        store.set(noteSwitchingAtom, null);
-        await leavePane();
-        store.set(noteSwitchingAtom, null);
-      }
+    (content: string) => {
       const id = newId();
       const { preview, todoSummary } = deriveListFields(content);
       const folderId = pathname.match(/^\/folder\/([^/]+)/)?.[1] ?? null;
@@ -99,7 +92,7 @@ export function useDocumentActions() {
       store.set(noteModalOpenAtom, true);
       if (isMobile) navigate(`/note/${id}`);
     },
-    [store, isMobile, navigate, pathname, leavePane],
+    [store, isMobile, navigate, pathname],
   );
 
   const openNew = useCallback(() => openNewWith(""), [openNewWith]);
@@ -205,37 +198,17 @@ export function useDocumentActions() {
         return;
       }
       const doc = await fetchNoteDoc(id);
-      if (!doc) return;
-      store.set(noteSwitchingAtom, null);
-      await leavePane();
-      store.set(noteSwitchingAtom, null);
-      showNoteDoc(doc);
+      if (doc) showNoteDoc(doc);
     },
-    [store, pathname, queryClient, isMobile, navigate, fetchNoteDoc, showNoteDoc, leavePane],
+    [pathname, queryClient, isMobile, navigate, fetchNoteDoc, showNoteDoc],
   );
 
   const openNoteData = useCallback(
     async (id: string) => {
-      if (store.get(noteSurfaceAtom) === "pane") {
-        if (store.get(editingIdAtom) === id) {
-          store.set(noteSwitchingAtom, null);
-          return;
-        }
-        store.set(noteSwitchingAtom, id);
-        const doc = await fetchNoteDoc(id);
-        if (store.get(noteSwitchingAtom) !== id) return;
-        if (doc) {
-          await leavePane();
-          if (store.get(noteSwitchingAtom) !== id) return;
-          showNoteDoc(doc);
-        }
-        store.set(noteSwitchingAtom, null);
-        return;
-      }
       const doc = await fetchNoteDoc(id);
       if (doc) morphNoteOpen(id, () => showNoteDoc(doc));
     },
-    [store, fetchNoteDoc, showNoteDoc, leavePane],
+    [fetchNoteDoc, showNoteDoc],
   );
 
   const openNote = useCallback(

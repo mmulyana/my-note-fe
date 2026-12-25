@@ -16,7 +16,6 @@ import {
   editingFolderIdAtom,
   editingDocAtom,
   editingIdAtom,
-  leaveNoteAtom,
   noteSwitchingAtom,
 } from "@/store/document";
 import { useAutoSave, type SaveStatus } from "@/hooks/use-autosave";
@@ -200,7 +199,6 @@ export function EditorSession({ doc }: { doc: DocItem }) {
   const isNew = useAtomValue(isNewNoteAtom);
   const switching = useAtomValue(noteSwitchingAtom) !== null;
   const publish = useSetAtom(noteEditorAtom);
-  const publishLeave = useSetAtom(leaveNoteAtom);
   const isMobile = useIsMobile();
 
   const [slash, setSlash] = useState<SlashState | null>(null);
@@ -559,22 +557,7 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     });
   });
 
-  useLayoutEffect(() => {
-    publishLeave({
-      run: async () => {
-        await saveBeforeLeaving();
-        await closeEditor(finalContentOf(editor, doc, loading), { reset: false });
-      },
-    });
-  });
-
-  useLayoutEffect(
-    () => () => {
-      publish(null);
-      publishLeave(null);
-    },
-    [publish, publishLeave],
-  );
+  useLayoutEffect(() => () => publish(null), [publish]);
 
   return null;
 }

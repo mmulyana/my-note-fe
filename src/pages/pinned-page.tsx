@@ -1,6 +1,6 @@
 import { useAtomValue } from "jotai";
 import { NotesBoard } from "@/components/editor/notes-board";
-import { boardViewAtom } from "@/store/home-view";
+import { homeViewAtom } from "@/store/home-view";
 import { InfiniteSentinel } from "@/components/common/infinite-sentinel";
 import { IconFileText } from "@tabler/icons-react";
 import { useInfiniteApi } from "@/hooks/use-infinite-api";
@@ -11,7 +11,7 @@ import { urls } from "@/lib/urls";
 const noopReorder = async () => {};
 
 export default function PinnedPage() {
-  const view = useAtomValue(boardViewAtom);
+  const view = useAtomValue(homeViewAtom);
   const {
     items: notes,
     hasNextPage,

@@ -1,19 +1,11 @@
 import { useCallback } from "react";
-import { useStore } from "jotai";
 import { useQueryClient } from "@tanstack/react-query";
 import { request } from "@/lib/api-client";
 import { urls } from "@/lib/urls";
 import type { NoteFlags } from "@/lib/types";
-import {
-  editingDocAtom,
-  editingFolderIdAtom,
-  editingIdAtom,
-  resetEditingAtom,
-} from "@/store/document";
 
 export function useNoteActions() {
   const queryClient = useQueryClient();
-  const store = useStore();
 
   const refresh = useCallback(
     () => queryClient.invalidateQueries({ queryKey: ["notes"] }),
@@ -22,7 +14,6 @@ export function useNoteActions() {
 
   const setFlags = useCallback(
     async (id: string, flags: NoteFlags) => {
-      store.set(editingDocAtom, (prev) => (prev?.id === id ? { ...prev, ...flags } : prev));
       try {
         await request(urls.NoteFlags(id), { method: "PATCH", body: flags });
       } catch (err) {
@@ -30,7 +21,7 @@ export function useNoteActions() {
       }
       await refresh();
     },
-    [refresh, store],
+    [refresh],
   );
 
   const setParent = useCallback(
@@ -49,7 +40,6 @@ export function useNoteActions() {
 
   const remove = useCallback(
     async (id: string) => {
-      if (store.get(editingIdAtom) === id) store.set(resetEditingAtom);
       try {
         await request(urls.Note(id), { method: "DELETE" });
       } catch (err) {
@@ -57,14 +47,11 @@ export function useNoteActions() {
       }
       await refresh();
     },
-    [refresh, store],
+    [refresh],
   );
 
   const moveToFolder = useCallback(
     async (ids: string[], folderId: string | null) => {
-      const editingId = store.get(editingIdAtom);
-      // note: autosave selalu mengirim folderId, jadi nilai lama akan mengembalikan note ke folder sebelumnya
-      if (editingId && ids.includes(editingId)) store.set(editingFolderIdAtom, folderId);
       try {
         await request(urls.NotesFolder, { method: "PATCH", body: { ids, folderId } });
       } catch (err) {
@@ -76,7 +63,7 @@ export function useNoteActions() {
         queryClient.invalidateQueries({ queryKey: ["notes", "counts"] }),
       ]);
     },
-    [refresh, queryClient, store],
+    [refresh, queryClient],
   );
 
   return { setFlags, setParent, remove, moveToFolder };

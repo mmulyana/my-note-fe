@@ -1391,10 +1391,6 @@ textarea {
     scrollbar-gutter: stable both-edges;
     scrollbar-color: var(--line-2) var(--surface);
 }
-.main-layout:has(> [data-notes-split]) {
-    overflow: hidden;
-    scrollbar-gutter: auto;
-}
 [data-theme="light"] .main-layout {
     scrollbar-color: auto;
 }

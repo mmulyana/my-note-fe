@@ -1,11 +1,10 @@
 import { useAtom } from "jotai";
-import { useHomeView } from "@/hooks/use-home-view";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { homeArrangeAtom } from "@/store/home-view";
+import { homeArrangeAtom, homeViewAtom } from "@/store/home-view";
 import { ViewButtons } from "./view-buttons";
 
 export function HomeViewControls() {
-  const { view, setView, canSplit } = useHomeView();
+  const [view, setView] = useAtom(homeViewAtom);
   const [arranging, setArranging] = useAtom(homeArrangeAtom);
 
   return (
@@ -14,8 +13,7 @@ export function HomeViewControls() {
         view={view}
         onViewChange={setView}
         arranging={arranging}
-        onArrangingChange={view === "split" ? undefined : setArranging}
-        split={canSplit}
+        onArrangingChange={setArranging}
         last
       />
     </ButtonGroup>
