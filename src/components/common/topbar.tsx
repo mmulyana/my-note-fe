@@ -3,6 +3,7 @@ import { useSetAtom } from "jotai";
 import { topbarActionsSlotAtom, topbarTitleSlotAtom } from "@/store/topbar";
 import { AccountMenu } from "./account-menu";
 import { HomeViewControls } from "./home-view-controls";
+import { LabelFilterMenu } from "./label-filter-menu";
 
 export function Topbar() {
   const { pathname } = useLocation();
@@ -12,6 +13,9 @@ export function Topbar() {
     pathname.startsWith("/folder/") ||
     pathname.startsWith("/note/") ||
     pathname.startsWith("/collections/");
+  const hasLabelFilter =
+    ["/", "/pinned", "/archive"].includes(pathname) ||
+    pathname.startsWith("/folder/");
 
   return (
     <header className="absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-3.5 pl-3.5 pr-[22px] max-lg:h-[64px] max-lg:pt-2 justify-between bg-linear-to-b from-bg via-bg/82 via-65% to-transparent">
@@ -30,6 +34,7 @@ export function Topbar() {
       <div className="flex shrink-0 items-center gap-1.5">
         {/* note: opacity di wrapper mematikan backdrop-filter anak (blur glass hilang), jadi hanya ikon yang dipudarkan */}
         <div className="flex items-center [&_svg]:opacity-75">
+          {hasLabelFilter && <LabelFilterMenu />}
           {pathname === "/" && <HomeViewControls />}
           <div ref={setActionsSlot} className="flex items-center" />
         </div>
