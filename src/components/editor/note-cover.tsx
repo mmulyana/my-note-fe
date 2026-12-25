@@ -11,6 +11,7 @@ interface NoteCoverProps {
   src: string;
   title?: string;
   style?: CoverStyle;
+  position?: number;
   className?: string;
 }
 
@@ -18,9 +19,11 @@ export function NoteCover({
   src,
   title,
   style = "banner",
+  position = 50,
   className,
 }: NoteCoverProps) {
   const heading = title?.trim();
+  const objectPosition = `50% ${position}%`;
 
   if (style === "overlay") {
     return (
@@ -30,6 +33,7 @@ export function NoteCover({
           alt=""
           loading="lazy"
           draggable={false}
+          style={{ objectPosition }}
           className="block w-full h-full object-cover"
         />
         {heading && (
@@ -58,6 +62,7 @@ export function NoteCover({
         alt=""
         loading="lazy"
         draggable={false}
+        style={{ objectPosition }}
         className={cn(
           "block w-full bg-surface-2",
           isFull

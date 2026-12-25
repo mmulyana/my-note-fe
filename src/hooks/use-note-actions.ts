@@ -2,14 +2,7 @@ import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { request } from "@/lib/api-client";
 import { urls } from "@/lib/urls";
-import type { CoverStyle } from "@/lib/types";
-
-type NoteFlags = {
-  pinned?: boolean;
-  archived?: boolean;
-  secret?: boolean;
-  coverStyle?: CoverStyle;
-};
+import type { NoteFlags } from "@/lib/types";
 
 export function useNoteActions() {
   const queryClient = useQueryClient();

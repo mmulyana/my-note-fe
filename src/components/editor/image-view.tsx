@@ -1,4 +1,5 @@
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
+import { atom, useAtomValue, useStore } from "jotai";
 import {
   NodeViewWrapper,
   type ReactNodeViewProps,
@@ -10,12 +11,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageSettingsPopup } from "@/components/editor/image-settings-popup";
+import { noteEditorAtom } from "@/components/editor/session";
+import { editingDocAtom } from "@/store/document";
 import { guardMaxWidth, type ImageAlign, type ImageObjectFit } from "./extensions/image";
+
+const coverPathAtom = atom((get) => get(editingDocAtom)?.cover?.path);
 
 export function ImageView({
   node,
-  editor,
-  getPos,
   updateAttributes,
 }: ReactNodeViewProps) {
   const [open, setOpen] = useState(false);
@@ -28,26 +31,16 @@ export function ImageView({
   const height: string | null = node.attrs.height ?? null;
   const objectFit: ImageObjectFit | null = node.attrs.objectFit ?? null;
   const align: ImageAlign = node.attrs.align ?? "center";
-  const isCover = Boolean(node.attrs.isCover);
+  const store = useStore();
+  const coverPath = useAtomValue(coverPathAtom);
+  const isCover = Boolean(coverPath) && coverPath === node.attrs.attachmentPath;
   const canBeCover = Boolean(node.attrs.attachmentId && node.attrs.thumbPath);
 
-  // note: one thumbnail per note, so turning it on here turns it off on every other image
   const toggleCover = () => {
-    const here = getPos();
-    if (here === undefined) return;
-    editor
-      .chain()
-      .command(({ tr, state }) => {
-        state.doc.descendants((n, pos) => {
-          if (n.type.name !== "image") return;
-          const next = pos === here ? !isCover : false;
-          if (Boolean(n.attrs.isCover) !== next) {
-            tr.setNodeMarkup(pos, undefined, { ...n.attrs, isCover: next });
-          }
-        });
-        return true;
-      })
-      .run();
+    const { attachmentPath: path, thumbPath } = node.attrs;
+    store
+      .get(noteEditorAtom)
+      ?.onCoverChange(isCover ? null : { path, thumbPath, position: 50 });
   };
 
   // Shrink-wrapping an image without an explicit size is circular (its percentage width resolves

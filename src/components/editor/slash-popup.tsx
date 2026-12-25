@@ -10,8 +10,7 @@ import { createPortal } from "react-dom";
 import { IconCheck } from "@tabler/icons-react";
 import type { Editor } from "@tiptap/react";
 import { useApi } from "@/hooks/use-api";
-import { request } from "@/lib/api-client";
-import { readImageMeta } from "@/lib/image";
+import { UPLOAD_ACCEPT, uploadImageWithThumb } from "@/lib/upload";
 import { assetUrl, urls } from "@/lib/urls";
 import { newId } from "@/lib/utils";
 import type { IApi } from "@/lib/types";
@@ -145,35 +144,17 @@ export function SlashPopup({
   );
 }
 
-const UPLOAD_ACCEPT = "image/jpeg,image/png,image/webp";
-
-async function uploadFile(file: Blob, name: string): Promise<string> {
-  const form = new FormData();
-  form.append("file", file, name);
-  form.append("location", "notes");
-  const res = await request<IApi<{ path: string }>>(urls.Uploads, {
-    method: "POST",
-    body: form,
-  });
-  return res.data.path;
-}
-
-// note: uploads the original plus a canvas-made thumbnail, then hands back the image node attrs
 async function uploadImage(file: File) {
-  const meta = await readImageMeta(file);
-  const [path, thumbPath] = await Promise.all([
-    uploadFile(file, file.name),
-    uploadFile(meta.thumb, "thumb.webp"),
-  ]);
+  const image = await uploadImageWithThumb(file, "notes");
   return {
-    src: assetUrl(path),
+    src: assetUrl(image.path),
     attachmentId: newId(),
-    attachmentPath: path,
-    thumbPath,
-    mime: file.type,
-    size: file.size,
-    naturalWidth: meta.width,
-    naturalHeight: meta.height,
+    attachmentPath: image.path,
+    thumbPath: image.thumbPath,
+    mime: image.mime,
+    size: image.size,
+    naturalWidth: image.width,
+    naturalHeight: image.height,
   };
 }
 

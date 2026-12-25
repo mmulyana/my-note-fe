@@ -476,8 +476,8 @@ textarea {
     padding: 2px 5px;
     overflow-wrap: anywhere;
 }
-/* note: uploaded images already show as the card cover, so the text preview hides them */
-.rich-card-preview img[data-attachment-id] {
+/* note: folder previews are half-size text sketches with no room for pictures */
+.rich-folder-preview img[data-attachment-id] {
     display: none;
 }
 /* note: mobile editor text size; breakpoint must match useIsMobile() in use-is-mobile.ts */

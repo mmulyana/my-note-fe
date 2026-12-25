@@ -33,7 +33,7 @@ export type Notes = {
   childCount?: number;
   title: string;
   preview: string;
-  cover?: string;
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
   todoSummary: { total: number; done: number };
   todos?: NoteTodoItem[];
@@ -214,15 +214,20 @@ export interface AttachmentPayload {
 export interface AttachmentDiff {
   added: AttachmentPayload[];
   removed: AttachmentPayload[];
-  // only set when the thumbnail changed: an attachment id, or null for none
-  cover?: string | null;
 }
 
 export type LinkPreview = Omit<LinkPayload, "id">;
 
 export type CoverStyle = "full" | "banner" | "overlay";
 
+export interface NoteCoverImage {
+  path: string;
+  thumbPath: string;
+  position: number;
+}
+
 export interface NoteFlags {
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
   archived?: boolean;
   pinned?: boolean;
@@ -272,7 +277,7 @@ export interface DocItem {
   blockIds?: string[];
   blocksCursor?: number | null;
   preview: string;
-  cover?: string;
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
   todoSummary: { total: number; done: number };
   todos?: NoteTodoItem[];
@@ -342,6 +347,7 @@ export interface NoteDetail {
   secret?: boolean;
   pinned?: boolean;
   archived?: boolean;
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
 }
 

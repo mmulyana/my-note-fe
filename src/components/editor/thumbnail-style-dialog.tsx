@@ -15,6 +15,7 @@ interface ThumbnailStyleDialogProps {
   onOpenChange: (open: boolean) => void;
   src: string;
   title: string;
+  position: number;
   value: CoverStyle;
   onChange: (style: CoverStyle) => void;
 }
@@ -24,6 +25,7 @@ export function ThumbnailStyleDialog({
   onOpenChange,
   src,
   title,
+  position,
   value,
   onChange,
 }: ThumbnailStyleDialogProps) {
@@ -64,6 +66,7 @@ export function ThumbnailStyleDialog({
                     src={src}
                     title={s.id === "banner" ? undefined : title}
                     style={s.id}
+                    position={position}
                     className={s.id === "overlay" ? "absolute inset-0" : undefined}
                   />
                   {s.id === "banner" && <BannerText title={title} />}

@@ -98,9 +98,10 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
 
       {doc.cover && (
         <NoteCover
-          src={assetUrl(doc.cover) ?? ""}
+          src={assetUrl(doc.cover.thumbPath) ?? ""}
           title={textTitle ? doc.title : undefined}
           style={doc.coverStyle}
+          position={doc.cover.position}
           className={isOverlay ? "absolute inset-0" : undefined}
         />
       )}
@@ -114,7 +115,7 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
             "-mb-3.5",
             isSecret && "pointer-events-none",
           )}
-          dangerouslySetInnerHTML={{ __html: highlightPreviewHtml(doc.preview) }}
+          dangerouslySetInnerHTML={{ __html: highlightPreviewHtml(doc.preview, doc.cover?.path) }}
         />
       ) : (
         <div

@@ -71,12 +71,6 @@ export const CustomImage = Image.extend({
       thumbPath: dataAttr("thumb", "thumbPath"),
       mime: dataAttr("mime", "mime"),
       size: dataAttr("size", "size", true),
-      // the note's thumbnail on its list card; the view keeps at most one per doc
-      isCover: {
-        default: false,
-        parseHTML: (el) => el.getAttribute("data-cover") === "true",
-        renderHTML: (attrs) => (attrs.isCover ? { "data-cover": "true" } : {}),
-      },
       naturalWidth: dataAttr("w", "naturalWidth", true),
       naturalHeight: dataAttr("h", "naturalHeight", true),
 

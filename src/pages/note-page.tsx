@@ -13,6 +13,7 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import { EditorBody } from "@/components/editor";
 import { useNoteEditor } from "@/components/editor/session";
 import { NoteActionsPill } from "@/components/editor/note-actions-pill";
+import { CoverHeader } from "@/components/editor/cover-header";
 import { ParentCrumb, SubNotesCards } from "@/components/editor/sub-notes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LabelsIcon } from "@/components/icons";
@@ -186,6 +187,7 @@ export default function NotePage() {
               onSecret={note.onSecret}
               secret={note.doc.secret}
               cover={note.cover}
+              onAddCover={note.onCoverPick}
               onCoverStyle={note.onCoverStyle}
               folderId={note.folderId}
               onFolderChange={note.onFolderChange}
@@ -208,6 +210,7 @@ export default function NotePage() {
             <div className="pb-3 max-md:hidden min-[1120px]:hidden">{sideMeta}</div>
           )}
           <div className="flex flex-col gap-2.5 pb-4">
+            <CoverHeader className="rounded-[16px]" />
             <ParentCrumb />
             <EditorBody />
             {!isMobile && (
