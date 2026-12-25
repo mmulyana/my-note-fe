@@ -199,8 +199,6 @@ export interface LinkDiff {
   unchanged: number;
 }
 
-// the shape GET /links/preview answers with
-// an image uploaded into a note; external-URL images are not attachments
 export interface AttachmentPayload {
   id: string;
   path: string;

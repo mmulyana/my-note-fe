@@ -11,7 +11,6 @@ function toBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, THUMB_QUALITY));
 }
 
-// note: reads the natural size and draws a webp thumbnail (longest side THUMB_MAX) in the browser
 export async function readImageMeta(file: File): Promise<ImageMeta> {
   const bitmap = await createImageBitmap(file);
   try {

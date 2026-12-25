@@ -7,11 +7,9 @@ interface NoteMetaProps {
   archived?: boolean;
   isChild?: boolean;
   childCount?: number;
-  // note: true when the card has a thumbnail: the chip floats top-right over the image instead of sitting in the header row
   floating?: boolean;
 }
 
-// note: one compact pill for a card's status: yellow pin, archived tag, and a short "updated" time
 export function NoteMeta({ updatedAt, pinned, archived, isChild, childCount = 0, floating }: NoteMetaProps) {
   return (
     <div

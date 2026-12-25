@@ -411,7 +411,6 @@ export function EditorSession({ doc }: { doc: DocItem }) {
       if (!grip) return;
       if (node) grip.setAttribute("data-node-type", node.type.name);
       else grip.removeAttribute("data-node-type");
-      // note: heading levels have different first-line heights, so the grip nudge is per level
       if (node?.type.name === "heading") {
         grip.setAttribute("data-node-level", String(node.attrs.level));
       } else {
@@ -483,7 +482,6 @@ export function EditorSession({ doc }: { doc: DocItem }) {
           onUndo={ai.undo}
         />
       )}
-      {/* note: disabled on mobile*/}
       {draggable && editor && !isMobile && (
         <DragHandle
           editor={editor}

@@ -21,9 +21,7 @@ interface FolderPickerProps {
   selectedId: string | null;
   onChange: (id: string | null) => void;
   variant?: "button" | "list" | "trigger";
-  // note: a sub-note always follows its parent's folder
   disabled?: boolean;
-  // note: "trigger" only, called instead of onChange since it just opens the list panel
   onRequestOpen?: () => void;
 }
 

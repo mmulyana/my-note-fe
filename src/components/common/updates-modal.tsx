@@ -32,7 +32,6 @@ const TAG_STYLE: Record<ReleaseTag, string> = {
   fixed: "text-amber-500",
 };
 
-// note: shared by the account menu badge and the panel so both read one cached count
 export function useUnreleasedCount() {
   const { data } = useApi<IApi<ReleasesUnread>>({
     url: urls.ReleasesUnread,
@@ -64,7 +63,6 @@ export function UpdatesModal({ open, onOpenChange }: UpdatesModalProps) {
   const [editing, setEditing] = useState<Release | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  // note: isAdmin only decides whether the button shows; the API rejects release writes from non-admins either way
   const canAdd = Boolean(useAtomValue(profileAtom)?.isAdmin);
   // note: last-seen time as it was when the panel opened, so "new" stays on the entries until it closes
   const baseline = useRef<{ at: number | null } | null>(null);

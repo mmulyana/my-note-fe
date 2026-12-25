@@ -22,12 +22,10 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
   const hasChildren = (doc.childCount ?? 0) > 0;
 
   const hasCover = Boolean(doc.cover);
-  // note: overlay is image-only: the picture fills the whole card and carries the title, so folder, text preview and footer step aside
   const isOverlay = hasCover && doc.coverStyle === "overlay";
   const isFull = hasCover && doc.coverStyle === "full";
   // note: banner keeps the real HTML heading from the preview (same look and spacing as the editor); only full and overlay use the plain-text title
   const textTitle = isOverlay || isFull;
-  // note: full image shows the plain-text title only, so the HTML preview is dropped
   const hidePreview = isOverlay || isFull;
 
   const meta = (
@@ -133,7 +131,6 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
         <div
           className={cn(
             "relative shrink-0 flex items-center justify-between gap-2 px-3 pb-3 pt-1.5 text-xs text-ink-3 bg-linear-to-b from-transparent via-surface via-60% to-surface",
-            // note: full has no preview text, so the title already leaves the gap
             isFull && "pt-0",
           )}
         >
@@ -144,7 +141,6 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
         </div>
       )}
 
-      {/* note: overlay drops the footer, so the todo progress rides on the image, opposite the meta chip */}
       {isOverlay && total > 0 && (
         <div className="absolute top-2 left-2 z-5 rounded-full bg-surface/95 shadow-sm backdrop-blur-sm">
           <TodoProgress done={done} total={total} />

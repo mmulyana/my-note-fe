@@ -38,7 +38,6 @@ interface SlashPopupProps {
 const POPUP_W = 240;
 const FLIP_BELOW = 280;
 
-// note: panel opened from the "/" menu; stays until dismissed (Esc or click outside)
 export function SlashPopup({
   editor,
   anchor,
@@ -294,7 +293,6 @@ function PickList({
       ) ?? [],
     );
 
-  // note: move focus into the list once rows exist (first selected, else first)
   useEffect(() => {
     if (focusedRef.current || rows.length === 0) return;
     const all = items();

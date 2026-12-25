@@ -8,7 +8,6 @@ interface AiPromptInputProps {
   onCancel: () => void;
 }
 
-// note: shared by the bubble and floating menus
 export function AiPromptInput({
   placeholder = "Tell AI what to do…",
   onSubmit,

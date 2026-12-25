@@ -224,7 +224,6 @@ export function extractAttachments(doc: JSONContent): AttachmentPayload[] {
       const attrs = node.attrs ?? {};
       const id = str(attrs.attachmentId);
       const path = str(attrs.attachmentPath);
-      // note: an image from a URL has no attachment id, so it never lands here
       if (id && path && !seen.has(id)) {
         seen.add(id);
         found.push({
@@ -372,7 +371,6 @@ export function deriveListFields(
     if (blocks.length >= maxBlocks || chars >= maxChars) break;
   }
 
-  // todo counts
   const items = el.querySelectorAll('[data-type="taskItem"]');
   let done = 0;
   items.forEach((li) => {
@@ -392,7 +390,6 @@ export function newId(size = 8): string {
   return id;
 }
 
-// note: compact age for card chips: now, 5m, 3h, 2d, 1w, then a short date
 export function relativeShort(ms: number): string {
   const seconds = Math.max(0, (Date.now() - ms) / 1000);
   const minutes = Math.floor(seconds / 60);

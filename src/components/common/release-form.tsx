@@ -10,7 +10,6 @@ const TAGS: { value: ReleaseTag; label: string }[] = [
   { value: "fixed", label: "Fixed" },
 ];
 
-// note: same field as the editor popups (image settings), so the form reads as part of the app
 const FIELD =
   "w-full min-w-0 text-[13px] font-[inherit] text-ink bg-surface border border-line rounded-[7.5px] px-2.5 h-8 outline-none transition-[border-color,box-shadow] placeholder:text-ink-4 focus:border-line-2 focus:ring-2 focus:ring-line";
 const AREA = "h-auto py-1.5 leading-relaxed resize-none";

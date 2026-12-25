@@ -15,7 +15,6 @@
     --surface-hi: oklch(0.275 0.009 264);
     --line: oklch(1 0 0 / 0.09);
     --line-2: oklch(1 0 0 / 0.14);
-    /* note: task row divider, dark theme; light value lives in [data-theme='light'] */
     --task-line: oklch(1 0 0 / 0.12);
     --ink: oklch(0.965 0.003 264);
     --ink-2: oklch(0.74 0.006 264);
@@ -23,7 +22,6 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 12px 48px -12px rgba(0, 0, 0, 0.7);
 
-    /* note: card tint options */
     --t-default: var(--surface);
     --t-slate: oklch(0.255 0.024 248);
     --t-teal: oklch(0.262 0.026 192);
@@ -38,16 +36,14 @@
     --col: 248px;
     --touch-scale: 1;
 
-    /* note: checkbox tokens shared by the editor node view and the card preview */
     --check-size: calc(1.0625rem * var(--touch-scale));
     --check-mark-w: calc(10px * var(--touch-scale));
     --check-mark-h: calc(8px * var(--touch-scale));
     --check-radius: 0.1875rem;
-    --check-off-bg: oklch(0.872 0.01 258.338); /* note: tailwind gray-300 */
-    /* note: unchecked border, dark theme; light value lives in [data-theme='light'] */
+    --check-off-bg: oklch(0.872 0.01 258.338);
     --check-off-border: oklch(1 0 0 / 0.09);
-    --check-on-bg: oklch(0.546 0.245 262.881); /* note: tailwind blue-600 */
-    --check-on-border: oklch(0.488 0.243 264.376); /* note: tailwind blue-700 */
+    --check-on-bg: oklch(0.546 0.245 262.881);
+    --check-on-border: oklch(0.488 0.243 264.376);
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -91,9 +87,7 @@
     --surface-hi: oklch(0.955 0.004 95);
     --line: oklch(0 0 0 / 0.1);
     --line-2: oklch(0 0 0 / 0.16);
-    /* note: task row divider, light theme */
     --task-line: oklch(0 0 0 / 0.16);
-    /* note: unchecked checkbox border, light theme */
     --check-off-border: oklch(0 0 0 / 0.1);
     --ink: oklch(0.22 0.01 95);
     --ink-2: oklch(0.42 0.01 95);
@@ -274,7 +268,6 @@ textarea {
     }
 }
 
-/* note: note modal entrance, backdrop fades while the card settles from slightly smaller */
 @keyframes modal-backdrop-in {
     from {
         opacity: 0;
@@ -295,7 +288,6 @@ textarea {
     }
 }
 
-/* note: note body and sub-notes list swap, content eases in from slightly below */
 @keyframes view-in {
     from {
         opacity: 0;
@@ -307,7 +299,6 @@ textarea {
     }
 }
 
-/* note: reduced motion keeps the fades, drops the scale and shift */
 @media (prefers-reduced-motion: reduce) {
     @keyframes view-in {
         from {
@@ -330,7 +321,6 @@ textarea {
     }
 }
 
-/* note: sub-notes panel slides out from the modal's edge, transform only, no fade */
 @keyframes panel-emerge {
     from {
         transform: translateX(-28px);
@@ -351,7 +341,6 @@ textarea {
     }
 }
 
-/* note: sub-note cards enter one at a time, staggered left-to-right via animation-delay on each card */
 @keyframes sub-note-in {
     from {
         opacity: 0;
@@ -382,7 +371,6 @@ textarea {
     max-width: 660px;
 }
 
-/* note: Prism syntax colors, one set per theme */
 .code-hl {
     --code-comment: #8b95b3;
     --code-punctuation: var(--ink-2);
@@ -475,7 +463,6 @@ textarea {
 .rich-card-preview {
     font-size: var(--card-preview-font-size);
 }
-/* note: previews are static, so long code lines are clipped instead of showing a scrollbar */
 .rich-content.rich-card-preview pre {
     overflow: hidden;
 }
@@ -538,27 +525,21 @@ textarea {
 .rich-content li {
     margin: 0.15em 0;
 }
-/* note: task list layout */
 .rich-content ul[data-type="taskList"] {
     list-style: none;
     padding-left: 0;
-    /* border-top: 1px dashed var(--task-line); */
 }
-/* note: consecutive single-item task lists sit flush, same as li-to-li */
 .rich-content ul[data-type="taskList"] + ul[data-type="taskList"] {
     margin-top: 0;
     border-top: none;
 }
-/* note: margin 0 drops the .rich-content li gap so rows stack against their dividers */
 .rich-content ul[data-type="taskList"] li {
     display: flex;
     align-items: flex-start;
     gap: 0.5em;
     margin: 0;
     min-height: 24px;
-    /* border-bottom: 1px dashed var(--task-line); */
 }
-/* note: height fit-content so each wrapper hugs its content and centering can do the aligning */
 .rich-content ul[data-type="taskList"] li > label {
     flex: 0 0 auto;
     height: fit-content;
@@ -681,7 +662,6 @@ textarea {
 .rich-content ul ul ul {
     list-style: square;
 }
-/* note: previews show checkbox state but must not be clickable */
 .rich-readonly input[type="checkbox"] {
     pointer-events: none;
 }
@@ -700,7 +680,6 @@ textarea {
     margin: 0;
     border: 1.5px solid var(--check-off-border);
     border-radius: var(--check-radius);
-    /* background-color: var(--check-off-bg); */
     background-repeat: no-repeat;
     background-position: center;
     background-size: var(--check-mark-w) var(--check-mark-h);
@@ -714,7 +693,6 @@ textarea {
 .rich-readonly .task-deadline {
     display: none;
 }
-/* note: max two lines per task in cards; editor excluded so typing stays visible */
 .rich-readonly ul[data-type="taskList"] li > div > p {
     overflow: hidden;
     display: -webkit-box;
@@ -724,7 +702,6 @@ textarea {
     overflow-wrap: anywhere;
 }
 
-/* note: deadline picker inside the editor node view */
 .rich-content ul[data-type="taskList"] li > .task-deadline {
     flex: 0 0 auto;
     display: inline-flex;
@@ -780,7 +757,6 @@ textarea {
     margin-left: auto;
     margin-right: auto;
 }
-/* note: saved HTML aligns a plain <img> via margin */
 .rich-content img[data-align="left"] {
     margin-right: auto;
 }
@@ -835,7 +811,6 @@ textarea {
     font-weight: 600;
     line-height: 1.35;
     color: var(--ink);
-    /* note: two lines then ellipsis, so a long title can't stretch the card */
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -882,7 +857,6 @@ textarea {
     flex: none;
     display: block;
     width: 108px;
-    /* note: negative margins let the thumb bleed to the card edges */
     margin: -12px -14px -12px 0;
     overflow: hidden;
     background: var(--surface-2);
@@ -900,7 +874,6 @@ textarea {
     display: block;
 }
 
-/* the card is still resolving: dim it and hold the title on the host name */
 .rich-link-card[data-state="loading"] {
     opacity: 0.6;
 }
@@ -969,7 +942,6 @@ textarea {
     color: oklch(0.8 0.01 264);
 }
 
-/* note: box hugs the image so the settings button anchors to the image corner */
 .rich-image-wrapper {
     position: relative;
     display: block;
@@ -1115,7 +1087,6 @@ textarea {
     pointer-events: none;
 }
 
-/* note: code block frame with a language picker + copy bar on top */
 .rich-content .code-block {
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -1123,7 +1094,6 @@ textarea {
     background: var(--bg-2);
     margin: 0.5em 0;
 }
-/* note: language select sits left, copy icon right */
 .rich-content .code-block-bar {
     display: flex;
     align-items: center;
@@ -1139,7 +1109,7 @@ textarea {
     padding: 14px 16px;
     font-size: 13px;
     line-height: 1.6;
-    background: transparent; /* note: the wrapper draws the frame */
+    background: transparent;
 }
 .code-block[data-code-theme="light"] {
     background: #f7f7f5;
@@ -1213,7 +1183,6 @@ textarea {
         color 0.14s,
         background 0.14s;
 }
-/* note: height/padding override the shadcn trigger defaults to fit this bar */
 .code-block-lang {
     height: 28px;
     padding: 0 6px;
@@ -1228,7 +1197,6 @@ textarea {
     width: 12px;
     height: 12px;
 }
-/* note: square icon-only button, matched to the select's height */
 .code-block-copy {
     display: grid;
     place-items: center;
@@ -1335,7 +1303,6 @@ textarea {
     border-top: 1px solid var(--line-2);
     margin: 0.75em 0;
 }
-/* note: floating block drag handle, positioned by the drag-handle plugin */
 .drag-handle {
     z-index: 10;
 }
@@ -1365,13 +1332,11 @@ textarea {
 .drag-handle-btn[data-node-type="heading"][data-node-level="3"] {
     margin-top: 2px;
 }
-/* note: per-block nudges; data-node-type comes from DragHandle onNodeChange */
 .drag-handle-btn[data-node-type="heading"][data-node-level="1"] {
     /* note: h1 first line is about 34px vs the 21px grip, so half the difference centers it */
     margin-top: 7px;
 }
 .drag-handle-btn[data-node-type="codeBlock"] {
-    /* note: line the grip up with the code block toolbar row */
     margin-top: 5px;
 }
 .drag-handle-btn:hover {
@@ -1389,7 +1354,6 @@ textarea {
     border-radius: 5px;
 }
 
-/* note: Placeholder extension renders data-placeholder on the empty first line */
 .rich-content p.is-editor-empty:first-child::before,
 .rich-content:not(.rich-readonly) > h1:first-child + p.is-empty:last-child::before {
     content: attr(data-placeholder);
@@ -1425,7 +1389,6 @@ textarea {
 .main-layout {
     /* note: ruang scrollbar selalu disediakan di kedua sisi, jadi konten di tengah tidak bergeser saat halaman mulai bisa di-scroll (mis. membuka sub-todo) */
     scrollbar-gutter: stable both-edges;
-    /* note: dark theme only, scrollbar track uses the card color */
     scrollbar-color: var(--line-2) var(--surface);
 }
 [data-theme="light"] .main-layout {
@@ -1509,8 +1472,6 @@ textarea {
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
 
-    /* note: touch-target sizes scaled by --touch-scale; generates w-/h-/px- utilities */
-    /* note: one token for every task checkbox — editor, card preview and todos page */
     --spacing-touch-checkbox: var(--check-size);
     --spacing-touch-picker-h: calc(1.75rem * var(--touch-scale));
     --spacing-touch-picker-px: calc(0.625rem * var(--touch-scale));
@@ -1562,7 +1523,6 @@ textarea {
     }
 }
 
-/* note: dnd-kit drop preview - an empty dashed card where the dragged note will land */
 [data-dnd-placeholder] {
     /* note: dnd-kit hides the placeholder by default (visibility: hidden); show it as the drop preview */
     visibility: visible !important;

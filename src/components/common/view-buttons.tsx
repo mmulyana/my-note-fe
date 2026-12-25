@@ -20,10 +20,8 @@ const separatorClass = "bg-line-2 data-vertical:h-4 data-vertical:self-center";
 interface ViewButtonsProps {
   view: HomeView;
   onViewChange: (view: HomeView) => void;
-  // note: reorder button is only shown when the page supports drag reorder
   arranging?: boolean;
   onArrangingChange?: (arranging: boolean) => void;
-  // note: true when nothing follows these buttons in the group, so the last one closes the pill
   last?: boolean;
 }
 

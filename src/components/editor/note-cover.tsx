@@ -14,7 +14,6 @@ interface NoteCoverProps {
   className?: string;
 }
 
-// note: the one place a note thumbnail is drawn, so the card and the style picker preview never drift apart
 export function NoteCover({
   src,
   title,
@@ -70,7 +69,6 @@ export function NoteCover({
         <p
           className={cn(
             "shrink-0 px-3 pt-2.5 text-[14px] font-semibold leading-snug text-ink line-clamp-2",
-            // note: full is image + title only, so the title is the last thing in the card and needs its own bottom room
             style === "full" && "pb-2",
           )}
         >

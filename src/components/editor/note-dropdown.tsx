@@ -28,7 +28,6 @@ import type { CoverStyle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface NoteDropdownProps {
-  // note: omitted while the note is not saved yet, there is nothing to move
   moveTo?: {
     noteId: string;
     currentParentId?: string | null;

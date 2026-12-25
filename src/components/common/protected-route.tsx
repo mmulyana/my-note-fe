@@ -7,7 +7,6 @@ import { authTokenAtom } from '@/store/auth';
 import { useApi } from '@/hooks/use-api';
 import { urls } from '@/lib/urls';
 
-// note: spinner shown by react-router while protectedRouteLoader is restoring the session
 export function ProtectedRouteFallback() {
   return (
     <div className="flex h-screen w-screen items-center justify-center bg-surface">

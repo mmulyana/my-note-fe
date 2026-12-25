@@ -15,7 +15,6 @@ interface ImageAttrs {
 interface ImageSettingsPopupProps {
   attrs: ImageAttrs;
   onChange: (attrs: Partial<ImageAttrs>) => void;
-  // note: only uploaded images can be a thumbnail; omit for URL images
   thumbnail?: { active: boolean; onToggle: () => void };
 }
 

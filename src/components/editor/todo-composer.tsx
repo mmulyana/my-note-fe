@@ -34,7 +34,6 @@ function menuPlacement(rect: DOMRect, above: boolean) {
     : { left, top: rect.bottom + 6 };
 }
 
-// note: "@" hanya dianggap perintah kalau berada di awal kata, seperti di editor note
 function findToken(value: string, caret: number): { start: number; query: string } | null {
   const before = value.slice(0, caret);
   const start = before.lastIndexOf("@");

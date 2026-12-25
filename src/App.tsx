@@ -23,7 +23,6 @@ const router = createBrowserRouter([
   { path: "*", element: <NotFoundPage /> },
   {
     element: <ProtectedRoute />,
-    // note: restores the session and shows the fallback spinner before this route tree renders
     loader: protectedRouteLoader,
     HydrateFallback: ProtectedRouteFallback,
     children: [

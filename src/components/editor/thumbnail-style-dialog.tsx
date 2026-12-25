@@ -51,7 +51,6 @@ export function ThumbnailStyleDialog({
                 onClick={() => onChange(s.id)}
                 className="flex flex-col gap-2 text-left outline-none cursor-pointer group w-[287px] max-w-full"
               >
-                {/* note: same width and sizing rules as the real card (DocumentCard), so what you see is what the list shows */}
                 <div
                   className={cn(
                     "relative flex flex-col overflow-hidden rounded-[12px] border bg-surface pb-3 transition-[border-color,box-shadow,opacity]",
@@ -95,7 +94,6 @@ export function ThumbnailStyleDialog({
   );
 }
 
-// note: banner shows the note own heading, drawn with the same rich-content styles as the card preview
 function BannerText({ title }: { title: string }) {
   return (
     <>
@@ -109,7 +107,6 @@ function BannerText({ title }: { title: string }) {
   );
 }
 
-// note: stand-in for the text preview so each variant reads like a real card
 function SkeletonLines() {
   return (
     <div className="flex flex-col gap-1.5 px-3 pt-2.5">

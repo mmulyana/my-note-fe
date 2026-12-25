@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// note: sentinel sits at the top of the scroll content; its height is the threshold
 export function useScrolledPast<T extends HTMLElement>() {
   const [scrolled, setScrolled] = useState(false);
   const rootRef = useRef<T | null>(null);

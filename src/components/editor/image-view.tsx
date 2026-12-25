@@ -19,7 +19,6 @@ export function ImageView({
   updateAttributes,
 }: ReactNodeViewProps) {
   const [open, setOpen] = useState(false);
-  // note: live size while a resize handle is dragged; committed to the node once on release
   const [drag, setDrag] = useState<{ pct: number; height: string | null } | null>(null);
 
   const src: string = node.attrs.src;
@@ -30,7 +29,6 @@ export function ImageView({
   const objectFit: ImageObjectFit | null = node.attrs.objectFit ?? null;
   const align: ImageAlign = node.attrs.align ?? "center";
   const isCover = Boolean(node.attrs.isCover);
-  // note: only an uploaded image (it has an attachment and a thumbnail file) can be the note thumbnail
   const canBeCover = Boolean(node.attrs.attachmentId && node.attrs.thumbPath);
 
   // note: one thumbnail per note, so turning it on here turns it off on every other image
@@ -52,15 +50,8 @@ export function ImageView({
       .run();
   };
 
-  // Only give the wrapper an explicit (shrink-wrapped) box when width or
-  // maxWidth is actually set. If we tried to shrink-wrap unconditionally
-  // (e.g. via `width: fit-content` in CSS) while the <img> inside also has
-  // a percentage-based width/max-width, the two become circular: the
-  // wrapper's size depends on the image's rendered size, which depends on
-  // a percentage OF the wrapper. Browsers resolve that loop by falling
-  // back to the full available width — silently defeating "Asli" (natural
-  // size). Leaving both unset here instead falls back to plain block flow,
-  // the same behavior the original (pre-controls) <img> had.
+  // Shrink-wrapping an image without an explicit size is circular (its percentage width resolves
+  // against the wrapper), so browsers fall back to full width and break the natural size.
   const isSized = Boolean(drag || width || maxWidth);
   const shownWidth = drag ? `${drag.pct}%` : width;
   const shownHeight = drag ? drag.height : height;
@@ -86,7 +77,6 @@ export function ImageView({
       const move = (ev: PointerEvent) => {
         const w = box.width + (ev.clientX - startX) * factor;
         pct = Math.min(100, Math.max(10, Math.round((w / containerW) * 100)));
-        // a fixed height scales with the width so the picture keeps its proportions
         nextHeight = height
           ? `${Math.round(box.height * ((pct / 100) * containerW) / box.width)}px`
           : null;

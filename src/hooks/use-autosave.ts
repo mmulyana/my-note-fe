@@ -119,7 +119,6 @@ export function useAutoSave({
     return { blockDiff, preview, todos, todoDiff, links, linkDiff, attachments, attachmentDiff, labels };
   }, [editor]);
 
-  // note: used for non-editor changes (e.g. folder picks)
   const triggerSave = useCallback(async (overrideFolderId?: string | null) => {
     if (!editor) return;
     const payload = buildPayload();
@@ -132,7 +131,6 @@ export function useAutoSave({
     setLastSavedAt(new Date());
   }, [editor, buildPayload]);
 
-  // note: build the current payload and cancel any pending debounced save. Used when another action (archive/pin/secret) persists the note itself, so the editor
   const flushPayload = useCallback((): DocumentPayload | null => {
     if (timerRef.current) clearTimeout(timerRef.current);
     dirtyRef.current = false;

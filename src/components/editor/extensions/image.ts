@@ -5,11 +5,8 @@ import { ImageView } from "@/components/editor/image-view";
 export type ImageAlign = "left" | "center" | "right";
 export type ImageObjectFit = "fill" | "contain" | "cover" | "none" | "scale-down";
 
-// a user-set max-width (e.g. "800px") shouldn't be able to overflow a
-// narrower container — cap it against 100% either way
 export const guardMaxWidth = (value: string) => `min(${value}, 100%)`;
 
-// a plain data-* attribute that round-trips through the saved HTML
 const dataAttr = (name: string, key: string, numeric = false) => ({
   default: null,
   parseHTML: (el: HTMLElement) => {
@@ -69,8 +66,6 @@ export const CustomImage = Image.extend({
           attrs.objectFit ? { style: `object-fit: ${attrs.objectFit}` } : {},
       },
 
-      // uploaded images carry their attachment row inline (like link cards), so
-      // the autosave diff can sync the attachments table from the document alone
       attachmentId: dataAttr("attachment-id", "attachmentId"),
       attachmentPath: dataAttr("path", "attachmentPath"),
       thumbPath: dataAttr("thumb", "thumbPath"),
