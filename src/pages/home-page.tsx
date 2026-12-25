@@ -14,27 +14,17 @@ import { InfiniteSentinel } from "@/components/common/infinite-sentinel";
 import { useAtomValue } from "jotai";
 import { useQueryClient } from "@tanstack/react-query";
 import { request } from "@/lib/api-client";
-import { homeArrangeAtom, noteFilterAtom, type NoteFilter } from "@/store/home-view";
+import { homeArrangeAtom } from "@/store/home-view";
 import { urls } from "@/lib/urls";
-
-const FILTER_PARAMS: Record<NoteFilter, { hasTodo?: boolean; hasFolder?: boolean }> = {
-  all: {},
-  tasks: { hasTodo: true },
-  foldered: { hasFolder: true },
-  loose: { hasFolder: false },
-};
 
 export default function DocumentEditorPage() {
   const search = useAtomValue(searchQueryAtom);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
-  const filter = useAtomValue(noteFilterAtom);
-  const filterParams = FILTER_PARAMS[filter];
-  const narrowed = debouncedSearch.length > 0 || filter !== "all";
 
   const { data: pinnedData } = useApi<IApi<Notes[]>>({
-    url: buildQuery(urls.Notes, { q: debouncedSearch, pinned: true, ...filterParams }),
-    queryKey: narrowed
-      ? ["notes", "pinned", { search: debouncedSearch, filter }]
+    url: buildQuery(urls.Notes, { q: debouncedSearch, pinned: true }),
+    queryKey: debouncedSearch
+      ? ["notes", "pinned", { search: debouncedSearch }]
       : ["notes", "pinned"],
     keepPreviousData: true,
     gcTime: 0,
@@ -47,9 +37,9 @@ export default function DocumentEditorPage() {
     fetchNextPage,
   } = useInfiniteApi<Notes>({
     url: urls.Notes,
-    params: { q: debouncedSearch, pinned: false, ...filterParams },
-    queryKey: narrowed
-      ? ["notes", { search: debouncedSearch, filter }]
+    params: { q: debouncedSearch, pinned: false },
+    queryKey: debouncedSearch
+      ? ["notes", { search: debouncedSearch }]
       : ["notes"],
     keepPreviousData: true,
     gcTime: 0,
@@ -82,14 +72,12 @@ export default function DocumentEditorPage() {
         {searching ? <IconSearch size={30} /> : <IconFileText size={30} />}
       </div>
       <div className="text-[17px] font-semibold text-ink-2">
-        {searching ? "No results" : filter === "all" ? "No notes yet" : "Nothing here"}
+        {searching ? "No results" : "No notes yet"}
       </div>
       <div className="text-sm max-w-75">
         {searching
           ? `No notes match "${debouncedSearch}".`
-          : filter === "all"
-            ? "Tap the + button to create your first note."
-            : "No notes match this filter."}
+          : "Tap the + button to create your first note."}
       </div>
     </div>
   );
@@ -106,7 +94,7 @@ export default function DocumentEditorPage() {
     return (
       <>
         <SelectionBar />
-        <NotesSplit docs={docs} hasMore={hasNextPage} empty={empty} sentinel={sentinel} />
+        <NotesSplit docs={docs} empty={empty} sentinel={sentinel} />
       </>
     );
   }
