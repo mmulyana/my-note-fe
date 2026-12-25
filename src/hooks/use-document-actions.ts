@@ -211,7 +211,7 @@ export function useDocumentActions() {
       store.set(noteSwitchingAtom, null);
       showNoteDoc(doc);
     },
-    [pathname, queryClient, isMobile, navigate, fetchNoteDoc, showNoteDoc, leavePane],
+    [store, pathname, queryClient, isMobile, navigate, fetchNoteDoc, showNoteDoc, leavePane],
   );
 
   const openNoteData = useCallback(

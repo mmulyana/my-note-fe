@@ -2,16 +2,20 @@ import { useLocation } from "react-router-dom";
 import { useSetAtom } from "jotai";
 import { topbarActionsSlotAtom, topbarTitleSlotAtom } from "@/store/topbar";
 import { AccountMenu } from "./account-menu";
+import { useHomeView } from "@/hooks/use-home-view";
 import { HomeViewControls } from "./home-view-controls";
 
 export function Topbar() {
   const { pathname } = useLocation();
+  const { view } = useHomeView();
   const setTitleSlot = useSetAtom(topbarTitleSlotAtom);
   const setActionsSlot = useSetAtom(topbarActionsSlotAtom);
   const usesTitleSlot =
     pathname.startsWith("/folder/") ||
     pathname.startsWith("/note/") ||
     pathname.startsWith("/collections/");
+
+  if (pathname === "/" && view === "split") return null;
 
   return (
     <header className="absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-3.5 pl-3.5 pr-[22px] max-lg:h-[64px] max-lg:pt-2 justify-between bg-linear-to-b from-bg via-bg/82 via-65% to-transparent">

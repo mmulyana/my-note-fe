@@ -11,6 +11,10 @@ export const boardViewAtom = atom<BoardView>((get) => {
   return view === "split" ? "grid" : view;
 });
 
+export type NoteFilter = "all" | "tasks" | "foldered" | "loose";
+
+export const noteFilterAtom = atom<NoteFilter>("all");
+
 export const homeArrangeAtom = atom(false);
 
 

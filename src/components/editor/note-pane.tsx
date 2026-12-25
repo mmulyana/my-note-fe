@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { IconPlus } from "@tabler/icons-react";
+import { AllNotesIcon } from "@/components/icons";
 import { useDocumentActions } from "@/hooks/use-document-actions";
+import { NOTE_TEMPLATES } from "@/lib/note-templates";
 import { cn } from "@/lib/utils";
 import { noteModalOpenAtom, noteSurfaceAtom } from "@/store/document";
 import { EditorBody } from ".";
@@ -65,35 +67,60 @@ export function NotePane() {
   );
 }
 
+const emptyButton =
+  "flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] bg-surface-hi pl-2 pr-3 text-[13px] font-medium text-ink outline-none transition-colors hover:bg-line-2 focus-visible:ring-2 focus-visible:ring-brand [&_svg]:text-ink-2";
+
+const dailyPlan = NOTE_TEMPLATES.find(({ id }) => id === "daily-plan");
+
 function EmptyPane() {
-  const { openNew } = useDocumentActions();
+  const { openNew, openNewWith } = useDocumentActions();
 
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center justify-center px-6 text-center">
-      <div
-        aria-hidden
-        className="mb-6 grid size-37 place-items-center rounded-full border border-dashed border-line-2"
-      >
-        <div className="relative h-20 w-17">
-          <div className="absolute inset-0 -rotate-6 rounded-[8px] bg-surface-hi opacity-60" />
-          <div className="absolute inset-0 flex rotate-6 flex-col gap-2 rounded-[8px] border border-line bg-surface-hi p-3 shadow-card">
-            <span className="h-1.5 w-6 rounded-full bg-ink-3/70" />
-            <span className="mt-1 h-1 w-full rounded-full bg-ink-3/40" />
-            <span className="h-1 w-full rounded-full bg-ink-3/40" />
-            <span className="h-1 w-3/5 rounded-full bg-ink-3/40" />
-          </div>
+      <EmptyIllustration />
+      <p className="mt-8 text-[14px] font-medium text-ink">It's empty here</p>
+      <p className="mt-1 text-[13px] text-ink-3">Choose a note to view details</p>
+      <div className="mt-4 flex gap-2.5">
+        <button type="button" onClick={openNew} className={emptyButton}>
+          <IconPlus size={15} />
+          New note
+        </button>
+        {dailyPlan && (
+          <button
+            type="button"
+            onClick={() => openNewWith(dailyPlan.build())}
+            className={emptyButton}
+          >
+            <dailyPlan.icon size={15} />
+            {dailyPlan.label}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EmptyIllustration() {
+  const sheet = "absolute inset-0 rounded-[9px]";
+  return (
+    <div aria-hidden className="relative grid size-38 place-items-center">
+      <svg viewBox="0 0 152 152" fill="none" className="absolute inset-0 text-line-2">
+        <circle cx="76" cy="76" r="75" stroke="currentColor" strokeDasharray="7 6" />
+      </svg>
+      <div className="relative h-21 w-18">
+        <div className={cn(sheet, "-rotate-4 bg-surface-hi opacity-50")} />
+        <div
+          className={cn(
+            sheet,
+            "flex rotate-5 flex-col bg-linear-to-b from-[color-mix(in_oklab,var(--surface-hi),var(--ink)_9%)] to-surface-hi p-2.5 shadow-card",
+          )}
+        >
+          <AllNotesIcon className="size-3.5 text-ink-3" />
+          <span className="mt-3 h-1.5 w-9 rounded-full bg-ink/18" />
+          <span className="mt-2 h-1.5 w-full rounded-full bg-ink/14" />
+          <span className="mt-2 h-1.5 w-11 rounded-full bg-ink/8" />
         </div>
       </div>
-      <p className="text-sm font-medium text-ink">It's empty here</p>
-      <p className="mt-0.5 text-[13px] text-ink-3">Choose a note to view it</p>
-      <button
-        type="button"
-        onClick={openNew}
-        className="mt-4 flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] bg-surface-hi pl-2 pr-3 text-[13px] font-medium text-ink outline-none transition-colors hover:bg-line-2 focus-visible:ring-2 focus-visible:ring-brand"
-      >
-        <IconPlus size={15} />
-        New note
-      </button>
     </div>
   );
 }
