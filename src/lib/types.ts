@@ -356,3 +356,36 @@ export interface BlocksPage {
   hasMore: boolean;
   nextCursor: number | null;
 }
+
+export type CollectionItemType = "image" | "link";
+
+export type CollectionItem = {
+  id: string;
+  collectionId?: string | null;
+  noteId?: string;
+  type: CollectionItemType;
+  url: string;
+  title: string;
+  description: string;
+  image: string;
+  favicon: string;
+  siteName: string;
+  path: string;
+  thumbPath: string;
+  width: number;
+  height: number;
+  createdAt: string;
+};
+
+export type Collection = {
+  id: string;
+  name: string;
+  count: number;
+  previews: CollectionItem[];
+};
+
+export type CollectionList = {
+  collections: Collection[];
+  unsorted: { count: number; previews: CollectionItem[] };
+  notes: { id: string; title: string; count: number; previews: CollectionItem[] }[];
+};

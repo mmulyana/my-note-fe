@@ -1770,3 +1770,26 @@ textarea {
 .rich-readonly .rich-reminder[data-overdue="true"] .rich-reminder-count {
     color: #e06c75;
 }
+
+::view-transition-group(.collection-item) {
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* note: rasio kartu di tumpukan bisa sedikit berbeda karena dibatasi, jadi snapshot dipotong, bukan ditarik */
+::view-transition-image-pair(.collection-item) {
+    overflow: clip;
+    border-radius: 12px;
+}
+::view-transition-old(.collection-item),
+::view-transition-new(.collection-item) {
+    height: 100%;
+    object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-image-pair(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}

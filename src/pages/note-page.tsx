@@ -17,8 +17,7 @@ import { CoverHeader } from "@/components/editor/cover-header";
 import { ParentCrumb, SubNotesCards } from "@/components/editor/sub-notes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LabelsIcon } from "@/components/icons";
-import { triggerClass } from "@/components/common/todo-filter-menu";
-import { cn } from "@/lib/utils";
+import { roundGlassClass } from "@/components/common/todo-filter-menu";
 
 export default function NotePage() {
   const { id } = useParams<{ id: string }>();
@@ -124,10 +123,7 @@ export default function NotePage() {
           <button
             type="button"
             onClick={goBack}
-            className={cn(
-              triggerClass,
-              "w-[34px] h-[34px] max-md:w-[42px] max-md:h-[42px] flex-none glass rounded-full outline-none focus-visible:bg-ink/8 focus-visible:text-ink",
-            )}
+            className={roundGlassClass}
             aria-label="Back"
             title="Back"
           >

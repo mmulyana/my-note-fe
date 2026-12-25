@@ -51,6 +51,11 @@ const ORDER_LABELS: Record<TodoSortKey, Record<SortOrder, string>> = {
 export const triggerClass =
   "relative inline-flex h-8 w-9 max-md:h-10 max-md:w-11 items-center justify-center text-ink-3 transition-[color,background-color] duration-150 hover:bg-ink/8 hover:text-ink cursor-pointer";
 
+export const roundGlassClass = cn(
+  triggerClass,
+  "w-[34px] h-[34px] max-md:w-[42px] max-md:h-[42px] flex-none glass rounded-full outline-none focus-visible:bg-ink/8 focus-visible:text-ink",
+);
+
 export const triggerActiveClass = "text-ink";
 
 const markerClass =

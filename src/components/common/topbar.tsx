@@ -9,7 +9,9 @@ export function Topbar() {
   const setTitleSlot = useSetAtom(topbarTitleSlotAtom);
   const setActionsSlot = useSetAtom(topbarActionsSlotAtom);
   const usesTitleSlot =
-    pathname.startsWith("/folder/") || pathname.startsWith("/note/");
+    pathname.startsWith("/folder/") ||
+    pathname.startsWith("/note/") ||
+    pathname.startsWith("/collections/");
 
   return (
     <header className="absolute inset-x-0 top-0 z-30 flex h-12 items-center gap-3.5 pl-3.5 pr-[22px] max-lg:h-[64px] max-lg:pt-2 justify-between bg-linear-to-b from-bg via-bg/82 via-65% to-transparent">
@@ -41,6 +43,7 @@ function getPageTitle(pathname: string) {
   if (pathname === "/") return "Notes";
   if (pathname === "/todos") return "Task";
   if (pathname === "/todos/completed") return "Completed";
+  if (pathname === "/collections") return "Collections";
   if (pathname === "/folders") return "Folders";
   if (pathname === "/archive") return "Archive";
   if (pathname === "/trash") return "Trash";

@@ -3,7 +3,8 @@ import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { MobileNewNoteButton } from "@/components/common/mobile-new-note-button";
 import { MobileNewTodoButton } from "@/components/common/mobile-new-todo-button";
-import { AllNotesIcon, TodoIcon } from "@/components/icons";
+import { MobileNewCollectionButton } from "@/components/common/mobile-new-collection-button";
+import { AllNotesIcon, CollectionsIcon, TodoIcon } from "@/components/icons";
 
 type Tab = {
   to: string;
@@ -17,9 +18,15 @@ const TABS: Tab[] = [
     to: "/",
     label: "Notes",
     icon: AllNotesIcon,
-    match: (p) => !p.startsWith("/todos"),
+    match: (p) => !p.startsWith("/todos") && !p.startsWith("/collections"),
   },
   { to: "/todos", label: "Task", icon: TodoIcon, match: (p) => p.startsWith("/todos") },
+  {
+    to: "/collections",
+    label: "Collections",
+    icon: CollectionsIcon,
+    match: (p) => p.startsWith("/collections"),
+  },
 ];
 
 const itemClass =
@@ -42,18 +49,25 @@ export function MobileTabBar() {
             <NavLink
               key={to}
               to={to}
+              aria-label={label}
               className={cn(
                 itemClass,
                 active ? "bg-ink/10 text-ink" : "text-ink/55",
               )}
             >
               <Icon className="h-[18px] w-[18px] shrink-0" />
-              {label}
+              {active && label}
             </NavLink>
           );
         })}
       </div>
-      {pathname === "/todos" ? <MobileNewTodoButton /> : <MobileNewNoteButton />}
+      {pathname === "/todos" ? (
+        <MobileNewTodoButton />
+      ) : pathname.startsWith("/collections") ? (
+        <MobileNewCollectionButton />
+      ) : (
+        <MobileNewNoteButton />
+      )}
     </nav>
   );
 }
