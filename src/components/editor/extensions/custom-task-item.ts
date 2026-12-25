@@ -23,7 +23,6 @@ function deepestNested(node: ProseNode, typeName: string): number {
 export const CustomTaskItem = TaskItem.extend({
   addAttributes() {
     return {
-      // keep the built-in attributes (checked, …)
       ...this.parent?.(),
 
       id: {
@@ -148,7 +147,6 @@ export const CustomTaskItem = TaskItem.extend({
           newState.doc.descendants((node, pos) => {
             if (node.type.name !== typeName) return;
             const id: string | null = node.attrs.id;
-            // missing OR duplicate (e.g. copy/paste) → give it a fresh id
             if (!id || seen.has(id)) {
               tr.setNodeMarkup(pos, undefined, {
                 ...node.attrs,

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useStore } from "jotai";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -12,12 +12,13 @@ import {
   noteSwitchingAtom,
   noteViewAtom,
 } from "@/store/document";
-import type { CoverStyle, DocItem, DocumentPayload, NoteDetail, NoteFlags } from "@/lib/types";
+import type { CoverStyle, DocItem, DocumentPayload, NoteCoverImage, NoteDetail, NoteFlags } from "@/lib/types";
 import { assembleDoc } from "@/lib/blocks";
 import { newId, deriveListFields, toDocItem } from "@/lib/utils";
 import { ApiError, request } from "@/lib/api-client";
 import type { JSONContent } from "@tiptap/react";
 import type { IApi } from "@/lib/types";
+import { morphNoteClose, morphNoteOpen } from "@/lib/note-morph";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { urls } from "@/lib/urls";
 
@@ -48,7 +49,8 @@ function isEmptyHtml(html: string): boolean {
   const hasText = (parsed.body.textContent ?? "").trim().length > 0;
   const hasTask = parsed.querySelector('[data-type="taskItem"]') != null;
   const hasLink = parsed.querySelector('[data-type="link-card"]') != null;
-  return !hasText && !hasTask && !hasLink;
+  const hasImage = parsed.querySelector("img") != null;
+  return !hasText && !hasTask && !hasLink && !hasImage;
 }
 
 export function useDocumentActions() {
@@ -154,6 +156,7 @@ export function useDocumentActions() {
         secret: detail.data.secret,
         archived: detail.data.archived,
         pinned: detail.data.pinned,
+        cover: detail.data.cover,
         coverStyle: detail.data.coverStyle,
       };
     } catch (err) {
@@ -203,7 +206,7 @@ export function useDocumentActions() {
   const openNoteData = useCallback(
     async (id: string) => {
       const doc = await fetchNoteDoc(id);
-      if (doc) showNoteDoc(doc);
+      if (doc) morphNoteOpen(id, () => showNoteDoc(doc));
     },
     [fetchNoteDoc, showNoteDoc],
   );
@@ -283,7 +286,7 @@ export function useDocumentActions() {
 
       const ad = payload.attachmentDiff;
       const attachmentDiff = ad
-        ? { added: ad.added, removed: ad.removed.map((a) => a.id), cover: ad.cover }
+        ? { added: ad.added, removed: ad.removed.map((a) => a.id) }
         : undefined;
 
       const body = {
@@ -326,13 +329,24 @@ export function useDocumentActions() {
     [persist],
   );
 
+  const closingRef = useRef(false);
   const closeEditor = useCallback(
     async (final: FinalContent, { reset = true }: { reset?: boolean } = {}) => {
       const id = store.get(editingIdAtom);
       const changed = store.get(hasChangedAtom);
       const wasNew = store.get(isNewNoteAtom);
       const hasChildren = (store.get(editingDocAtom)?.children?.length ?? 0) > 0;
-      if (reset) resetEditing();
+      const hasCover = Boolean(store.get(editingDocAtom)?.cover);
+      if (reset) {
+        // note: penutupan jatuh setelah snapshot, jadi klik atau Escape kedua di sela itu harus diabaikan
+        if (closingRef.current) return;
+        closingRef.current = true;
+        try {
+          await morphNoteClose(id, resetEditing);
+        } finally {
+          closingRef.current = false;
+        }
+      }
 
       if (!id) return;
 
@@ -340,7 +354,7 @@ export function useDocumentActions() {
         return;
       }
 
-      if (!final.incomplete && isEmptyHtml(final.html) && !hasChildren) {
+      if (!final.incomplete && isEmptyHtml(final.html) && !hasChildren && !hasCover) {
         if (!wasNew) {
           try {
             await request(urls.Note(id), { method: "DELETE" });
@@ -396,6 +410,12 @@ export function useDocumentActions() {
     [persist],
   );
 
+  const coverDoc = useCallback(
+    (payload: DocumentPayload, cover: NoteCoverImage | null) =>
+      persist(payload, { flags: { cover } }),
+    [persist],
+  );
+
   const deleteDoc = useCallback(async () => {
     const id = store.get(editingIdAtom);
     const wasNew = store.get(isNewNoteAtom);
@@ -426,5 +446,6 @@ export function useDocumentActions() {
     pinnedDoc,
     secretDoc,
     coverStyleDoc,
+    coverDoc,
   };
 }

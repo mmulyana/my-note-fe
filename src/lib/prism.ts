@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/urls";
 import { bellIcon, renderBadges } from "@/components/editor/task-badges-dom";
 import { reminderCountdown } from "@/lib/reminder";
 import Prism from "prismjs";
@@ -55,16 +56,28 @@ export function highlightCode(code: string, language: string): string {
 const previewCache = new Map<string, string>();
 
 // note: card previews are plain saved HTML with no editor node view, so highlight their code blocks here
-export function highlightPreviewHtml(html: string): string {
+export function highlightPreviewHtml(html: string, coverPath?: string): string {
   const hasCode = html.includes("<pre");
   const hasTaskMeta = html.includes("data-priority") || html.includes("data-deadline") || html.includes("data-tags");
   const hasReminder = html.includes('data-type="reminder"');
-  if (!hasCode && !hasTaskMeta && !hasReminder) return html;
+  const hasUpload = html.includes("data-attachment-id");
+  if (!hasCode && !hasTaskMeta && !hasReminder && !hasUpload) return html;
+  const cacheKey = `${coverPath ?? ""}|${html}`;
   // note: sisa waktu reminder bergantung pada jam sekarang, jadi hasilnya tidak boleh di-cache
-  const cached = hasReminder ? undefined : previewCache.get(html);
+  const cached = hasReminder ? undefined : previewCache.get(cacheKey);
   if (cached !== undefined) return cached;
 
   const doc = new DOMParser().parseFromString(html, "text/html");
+  // note: dibuang di sini, bukan lewat CSS, karena gambar yang disembunyikan CSS tetap diunduh browser
+  doc.querySelectorAll("img[data-attachment-id]").forEach((img) => {
+    if (coverPath && img.getAttribute("data-path") === coverPath) {
+      img.remove();
+      return;
+    }
+    const thumb = assetUrl(img.getAttribute("data-thumb"));
+    if (thumb) img.setAttribute("src", thumb);
+    img.setAttribute("loading", "lazy");
+  });
   doc.querySelectorAll<HTMLElement>('li[data-type="taskItem"]').forEach((li) => {
     const priority = li.getAttribute("data-priority") ?? "";
     const deadline = li.getAttribute("data-deadline");
@@ -106,7 +119,7 @@ export function highlightPreviewHtml(html: string): string {
   });
 
   const result = doc.body.innerHTML;
-  if (!hasReminder) previewCache.set(html, result);
+  if (!hasReminder) previewCache.set(cacheKey, result);
   return result;
 }
 

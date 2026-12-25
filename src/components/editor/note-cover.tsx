@@ -11,17 +11,19 @@ interface NoteCoverProps {
   src: string;
   title?: string;
   style?: CoverStyle;
+  position?: number;
   className?: string;
 }
 
-// note: the one place a note thumbnail is drawn, so the card and the style picker preview never drift apart
 export function NoteCover({
   src,
   title,
   style = "banner",
+  position = 50,
   className,
 }: NoteCoverProps) {
   const heading = title?.trim();
+  const objectPosition = `50% ${position}%`;
 
   if (style === "overlay") {
     return (
@@ -31,6 +33,7 @@ export function NoteCover({
           alt=""
           loading="lazy"
           draggable={false}
+          style={{ objectPosition }}
           className="block w-full h-full object-cover"
         />
         {heading && (
@@ -59,6 +62,7 @@ export function NoteCover({
         alt=""
         loading="lazy"
         draggable={false}
+        style={{ objectPosition }}
         className={cn(
           "block w-full bg-surface-2",
           isFull
@@ -70,7 +74,6 @@ export function NoteCover({
         <p
           className={cn(
             "shrink-0 px-3 pt-2.5 text-[14px] font-semibold leading-snug text-ink line-clamp-2",
-            // note: full is image + title only, so the title is the last thing in the card and needs its own bottom room
             style === "full" && "pb-2",
           )}
         >

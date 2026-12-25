@@ -190,7 +190,7 @@ function Sheet({
     >
       {note.preview ? (
         <div
-          className="rich-content rich-readonly rich-card-preview w-[200%] origin-top-left scale-50 select-none pointer-events-none"
+          className="rich-content rich-readonly rich-card-preview rich-folder-preview w-[200%] origin-top-left scale-50 select-none pointer-events-none"
           dangerouslySetInnerHTML={{ __html: highlightPreviewHtml(note.preview) }}
         />
       ) : (

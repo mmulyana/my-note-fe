@@ -28,7 +28,6 @@ import type { CoverStyle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface NoteDropdownProps {
-  // note: omitted while the note is not saved yet, there is nothing to move
   moveTo?: {
     noteId: string;
     currentParentId?: string | null;
@@ -43,8 +42,8 @@ interface NoteDropdownProps {
   className?: string;
   iconSize?: number;
   secret?: boolean;
-  // note: only passed while the note has a thumbnail image
-  cover?: { src: string; title: string; style: CoverStyle } | null;
+  cover?: { src: string; title: string; style: CoverStyle; position: number } | null;
+  onAddCover?: () => void;
   onCoverStyle?: (style: CoverStyle) => void;
   folderId?: string | null;
   onFolderChange?: (id: string | null) => void;
@@ -63,6 +62,7 @@ export function NoteDropdown({
   iconSize = 15,
   secret,
   cover,
+  onAddCover,
   onCoverStyle,
   folderId,
   onFolderChange,
@@ -96,6 +96,19 @@ export function NoteDropdown({
         >
           <IconPhoto className="size-3.5" />
           Thumbnail style
+        </DropdownMenuItem>
+      )}
+
+      {!cover && onAddCover && (
+        <DropdownMenuItem
+          className="flex items-center gap-2.5 text-[13px] rounded-none cursor-pointer dark:text-white/50"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddCover();
+          }}
+        >
+          <IconPhoto className="size-3.5" />
+          Add cover
         </DropdownMenuItem>
       )}
 
@@ -264,6 +277,7 @@ export function NoteDropdown({
           onOpenChange={setStyleOpen}
           src={cover.src}
           title={cover.title}
+          position={cover.position}
           value={cover.style}
           onChange={onCoverStyle}
         />

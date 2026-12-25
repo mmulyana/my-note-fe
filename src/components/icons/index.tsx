@@ -31,6 +31,21 @@ export function TodoIcon({ className }: { className?: string }) {
   );
 }
 
+export function CollectionsIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      fill="currentColor"
+      viewBox="0 0 24 24"
+      className={className}
+    >
+      <path d="M20 9H4c-1.1 0-2 .9-2 2v9c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-9c0-1.1-.9-2-2-2M4 20v-9h16v9zM4 5.5h16v2H4zM6 2h12v2H6z"></path>
+    </svg>
+  );
+}
+
 export function LabelsIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -73,67 +88,17 @@ export function AppLogoIcon({
     <svg
       width={size}
       height={size}
-      viewBox="10 9.5 155 155"
+      viewBox="0 0 64 64"
       fill="none"
       aria-hidden
       className={className}
     >
-      <rect
-        x="30"
-        y="16"
-        width="130"
-        height="142"
-        rx="16"
-        className="fill-[#258AF4] dark:fill-[#414246]"
+      <path
+        d="M18 4H46A14 14 0 0 1 60 18V40L40 60H18A14 14 0 0 1 4 46V18A14 14 0 0 1 18 4Z"
+        fill="#258AF4"
       />
-      <rect
-        x="15"
-        y="47"
-        width="32"
-        height="15"
-        rx="7.5"
-        className="fill-[#7DB9FA] dark:fill-[#D8D9DC]"
-      />
-      <rect
-        x="15"
-        y="81"
-        width="32"
-        height="15"
-        rx="7.5"
-        className="fill-[#7DB9FA] dark:fill-[#D8D9DC]"
-      />
-      <rect
-        x="15"
-        y="115"
-        width="32"
-        height="15"
-        rx="7.5"
-        className="fill-[#7DB9FA] dark:fill-[#D8D9DC]"
-      />
-      <rect
-        x="67"
-        y="56"
-        width="64"
-        height="12"
-        rx="6"
-        className="fill-[#D9ECFF] dark:fill-[#D8D9DC]"
-      />
-      <rect
-        x="67"
-        y="85"
-        width="58"
-        height="12"
-        rx="6"
-        className="fill-[#D9ECFF] dark:fill-[#D8D9DC]"
-      />
-      <rect
-        x="67"
-        y="114"
-        width="50"
-        height="12"
-        rx="6"
-        className="fill-[#D9ECFF] dark:fill-[#D8D9DC]"
-      />
+      <path d="M60 40H48A8 8 0 0 0 40 48V60Z" fill="#A9D3FF" />
+      <path d="M17 22H45M17 34H32" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" />
     </svg>
   );
 }

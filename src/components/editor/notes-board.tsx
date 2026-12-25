@@ -42,7 +42,6 @@ export function NotesBoard({
     return liveIds.flatMap((id) => byId.get(id) ?? []);
   }, [docs, liveIds]);
 
-  // note: column-major buckets like CSS columns; index stays the flat index dnd-kit sorts by
   const columns = useMemo(() => {
     const perColumn = Math.ceil(ordered.length / columnCount) || 1;
     const buckets: Entry[][] = Array.from({ length: columnCount }, () => []);
@@ -99,7 +98,6 @@ export function NotesBoard({
         const list = ids.flatMap((id) => byId.get(id) ?? []);
         const at = list.findIndex((d) => d.id === activeId);
         const pinned = Boolean(list[at]?.pinned);
-        // note: pinned and unpinned notes are separate lists; a drop across them is undone
         const firstUnpinned = list.findIndex((d) => !d.pinned);
         const mixed =
           firstUnpinned >= 0 && list.slice(firstUnpinned).some((d) => d.pinned);

@@ -15,6 +15,7 @@ import {
   isNewNoteAtom,
   editingFolderIdAtom,
   editingDocAtom,
+  editingIdAtom,
   noteSwitchingAtom,
 } from "@/store/document";
 import { useAutoSave, type SaveStatus } from "@/hooks/use-autosave";
@@ -42,11 +43,12 @@ import type {
   SlashBridge,
   SlashState,
 } from "@/components/editor/extensions/slash-command";
-import type { BlocksPage, CoverStyle, DocItem, IApi } from "@/lib/types";
+import type { BlocksPage, CoverStyle, DocItem, IApi, NoteCoverImage } from "@/lib/types";
 import { fromBlock } from "@/lib/blocks";
 import { request } from "@/lib/api-client";
 import { assetUrl, urls } from "@/lib/urls";
-import { extractCover, extractLabels, relative } from "@/lib/utils";
+import { assertUploadable, pickImage, uploadImageWithThumb } from "@/lib/upload";
+import { extractLabels, extractTitle, relative } from "@/lib/utils";
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
   idle: "",
@@ -85,8 +87,10 @@ export interface NoteEditorApi {
   onPinned: () => void;
   onArchive: () => void;
   onSecret: () => void;
-  // note: set only while the doc has a thumbnail image; drives the Thumbnail style entry
-  cover: { src: string; title: string; style: CoverStyle } | null;
+  cover: (NoteCoverImage & { src: string; title: string; style: CoverStyle }) | null;
+  coverBusy: boolean;
+  onCoverChange: (cover: NoteCoverImage | null) => void;
+  onCoverPick: () => void;
   onCoverStyle: (style: CoverStyle) => void;
   onDelete: () => void;
   close: () => void;
@@ -133,23 +137,13 @@ export function useNoteEditor() {
   return useAtomValue(noteEditorAtom);
 }
 
-function useNoteCover(editor: ReturnType<typeof useDocumentEditor>, loadTick: number) {
-  const [cover, setCover] = useState<{ src: string; title: string } | null>(
-    null,
-  );
+function useNoteTitle(editor: ReturnType<typeof useDocumentEditor>, loadTick: number) {
+  const [title, setTitle] = useState("");
 
   useEffect(() => {
     if (!editor) return;
 
-    const sync = () => {
-      const found = extractCover(editor.getJSON());
-      const next = found
-        ? { src: assetUrl(found.thumbPath) ?? "", title: found.title }
-        : null;
-      setCover((prev) =>
-        prev?.src === next?.src && prev?.title === next?.title ? prev : next,
-      );
-    };
+    const sync = () => setTitle(extractTitle(editor.getJSON()));
 
     sync();
     editor.on("update", sync);
@@ -158,7 +152,7 @@ function useNoteCover(editor: ReturnType<typeof useDocumentEditor>, loadTick: nu
     };
   }, [editor, loadTick]);
 
-  return cover;
+  return title;
 }
 
 function useNoteLabels(editor: ReturnType<typeof useDocumentEditor>, loadTick: number) {
@@ -195,10 +189,11 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     pinnedDoc,
     secretDoc,
     coverStyleDoc,
+    coverDoc,
     openNewChild,
     openRelated: navigateTo,
   } = useDocumentActions();
-  const { setParent } = useNoteActions();
+  const { setFlags, setParent } = useNoteActions();
   const [folderId, setFolderId] = useAtom(editingFolderIdAtom);
   const setDoc = useSetAtom(editingDocAtom);
   const isNew = useAtomValue(isNewNoteAtom);
@@ -252,7 +247,7 @@ export function EditorSession({ doc }: { doc: DocItem }) {
   );
   const ai = useAiEdit(editor);
   const labels = useNoteLabels(editor, loadTick);
-  const cover = useNoteCover(editor, loadTick);
+  const title = useNoteTitle(editor, loadTick);
   const store = useStore();
 
   // note: dibaca sekali saat mount; atom ini jadi false setelah save pertama
@@ -334,6 +329,36 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     [flushPayload, coverStyleDoc],
   );
 
+  const onCoverChange = useCallback(
+    (cover: NoteCoverImage | null) => {
+      // note: note baru belum punya baris di server, jadi cover ikut simpanan pertamanya
+      if (store.get(editingIdAtom) === doc.id && store.get(isNewNoteAtom)) {
+        const payload = flushPayload();
+        if (payload) void coverDoc(payload, cover);
+        return;
+      }
+      setDoc((prev) => (prev?.id === doc.id ? { ...prev, cover } : prev));
+      void setFlags(doc.id, { cover });
+    },
+    [store, doc.id, flushPayload, coverDoc, setDoc, setFlags],
+  );
+
+  const [coverBusy, setCoverBusy] = useState(false);
+  const onCoverPick = useCallback(async () => {
+    const file = await pickImage();
+    if (!file) return;
+    setCoverBusy(true);
+    try {
+      assertUploadable(file);
+      const image = await uploadImageWithThumb(file, "notes");
+      onCoverChange({ path: image.path, thumbPath: image.thumbPath, position: 50 });
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setCoverBusy(false);
+    }
+  }, [onCoverChange]);
+
   const onFolderChange = useCallback(
     (id: string | null) => {
       if (doc.parentId) return;
@@ -411,7 +436,6 @@ export function EditorSession({ doc }: { doc: DocItem }) {
       if (!grip) return;
       if (node) grip.setAttribute("data-node-type", node.type.name);
       else grip.removeAttribute("data-node-type");
-      // note: heading levels have different first-line heights, so the grip nudge is per level
       if (node?.type.name === "heading") {
         grip.setAttribute("data-node-level", String(node.attrs.level));
       } else {
@@ -483,7 +507,6 @@ export function EditorSession({ doc }: { doc: DocItem }) {
           onUndo={ai.undo}
         />
       )}
-      {/* note: disabled on mobile*/}
       {draggable && editor && !isMobile && (
         <DragHandle
           editor={editor}
@@ -517,9 +540,17 @@ export function EditorSession({ doc }: { doc: DocItem }) {
       onPinned,
       onArchive,
       onSecret,
-      cover: cover?.src
-        ? { ...cover, style: doc.coverStyle ?? "banner" }
+      cover: doc.cover
+        ? {
+            ...doc.cover,
+            src: assetUrl(doc.cover.thumbPath) ?? "",
+            title,
+            style: doc.coverStyle ?? "banner",
+          }
         : null,
+      coverBusy,
+      onCoverChange,
+      onCoverPick,
       onCoverStyle,
       onDelete: deleteDoc,
       close,

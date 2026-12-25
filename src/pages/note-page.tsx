@@ -13,11 +13,12 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import { EditorBody } from "@/components/editor";
 import { useNoteEditor } from "@/components/editor/session";
 import { NoteActionsPill } from "@/components/editor/note-actions-pill";
+import { CoverHeader } from "@/components/editor/cover-header";
+import { morphToNoteModal } from "@/lib/note-page-morph";
 import { ParentCrumb, SubNotesCards } from "@/components/editor/sub-notes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LabelsIcon } from "@/components/icons";
-import { triggerClass } from "@/components/common/todo-filter-menu";
-import { cn } from "@/lib/utils";
+import { roundGlassClass } from "@/components/common/todo-filter-menu";
 
 export default function NotePage() {
   const { id } = useParams<{ id: string }>();
@@ -38,10 +39,15 @@ export default function NotePage() {
     if (store.get(editingIdAtom) !== id) openNoteData(id);
   }, [id, openNoteData, store]);
 
-  const goBack = useCallback(() => {
+  const leave = useCallback(() => {
     if (location.key === "default") navigate("/");
     else navigate(-1);
   }, [location.key, navigate]);
+
+  const goBack = useCallback(() => {
+    if (isMobile) leave();
+    else void morphToNoteModal(leave);
+  }, [isMobile, leave]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -53,7 +59,7 @@ export default function NotePage() {
 
   const handleDelete = () => {
     note?.onDelete();
-    if (!isMobile) goBack();
+    if (!isMobile) leave();
   };
 
   const noteRef = useRef(note);
@@ -123,10 +129,7 @@ export default function NotePage() {
           <button
             type="button"
             onClick={goBack}
-            className={cn(
-              triggerClass,
-              "w-[34px] h-[34px] max-md:w-[42px] max-md:h-[42px] flex-none glass rounded-full outline-none focus-visible:bg-ink/8 focus-visible:text-ink",
-            )}
+            className={roundGlassClass}
             aria-label="Back"
             title="Back"
           >
@@ -186,6 +189,7 @@ export default function NotePage() {
               onSecret={note.onSecret}
               secret={note.doc.secret}
               cover={note.cover}
+              onAddCover={note.onCoverPick}
               onCoverStyle={note.onCoverStyle}
               folderId={note.folderId}
               onFolderChange={note.onFolderChange}
@@ -208,6 +212,7 @@ export default function NotePage() {
             <div className="pb-3 max-md:hidden min-[1120px]:hidden">{sideMeta}</div>
           )}
           <div className="flex flex-col gap-2.5 pb-4">
+            <CoverHeader className="rounded-[16px]" />
             <ParentCrumb />
             <EditorBody />
             {!isMobile && (

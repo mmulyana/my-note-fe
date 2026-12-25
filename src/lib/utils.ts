@@ -42,7 +42,7 @@ export function toDocItem(n: Notes): DocItem {
     title: n.title,
     content: "",
     preview: n.preview,
-    cover: n.cover || undefined,
+    cover: n.cover,
     coverStyle: n.coverStyle,
     todoSummary: n.todoSummary,
     todos: n.todos,
@@ -224,7 +224,6 @@ export function extractAttachments(doc: JSONContent): AttachmentPayload[] {
       const attrs = node.attrs ?? {};
       const id = str(attrs.attachmentId);
       const path = str(attrs.attachmentPath);
-      // note: an image from a URL has no attachment id, so it never lands here
       if (id && path && !seen.has(id)) {
         seen.add(id);
         found.push({
@@ -245,39 +244,12 @@ export function extractAttachments(doc: JSONContent): AttachmentPayload[] {
   return found;
 }
 
-export function extractCoverId(doc: JSONContent): string | null {
-  let cover: string | null = null;
-  const walk = (node?: JSONContent) => {
-    if (!node || cover) return;
-    if (node.type === "image" && node.attrs?.isCover) {
-      cover = str(node.attrs.attachmentId) || null;
-    }
-    node.content?.forEach(walk);
-  };
-  walk(doc);
-  return cover;
-}
-
-// note: the thumbnail image of the doc plus a title guess (first non-empty block) for previews
-export function extractCover(
-  doc: JSONContent,
-): { thumbPath: string; title: string } | null {
-  let thumbPath = "";
-  const walk = (node?: JSONContent) => {
-    if (!node || thumbPath) return;
-    if (node.type === "image" && node.attrs?.isCover) {
-      thumbPath = str(node.attrs.thumbPath);
-    }
-    node.content?.forEach(walk);
-  };
-  walk(doc);
-  if (!thumbPath) return null;
-
+// note: judul diambil dari block pertama yang berisi teks karena judul di server baru berubah setelah disimpan
+export function extractTitle(doc: JSONContent): string {
   const textOf = (node: JSONContent): string =>
     node.text ?? (node.content ?? []).map(textOf).join("");
-  const title =
-    (doc.content ?? []).map(textOf).find((t) => t.trim().length > 0) ?? "";
-  return { thumbPath, title: title.trim() };
+  const title = (doc.content ?? []).map(textOf).find((t) => t.trim().length > 0);
+  return title?.trim() ?? "";
 }
 
 export function diffAttachments(
@@ -372,7 +344,6 @@ export function deriveListFields(
     if (blocks.length >= maxBlocks || chars >= maxChars) break;
   }
 
-  // todo counts
   const items = el.querySelectorAll('[data-type="taskItem"]');
   let done = 0;
   items.forEach((li) => {
@@ -392,7 +363,6 @@ export function newId(size = 8): string {
   return id;
 }
 
-// note: compact age for card chips: now, 5m, 3h, 2d, 1w, then a short date
 export function relativeShort(ms: number): string {
   const seconds = Math.max(0, (Date.now() - ms) / 1000);
   const minutes = Math.floor(seconds / 60);

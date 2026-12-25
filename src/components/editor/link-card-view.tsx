@@ -68,7 +68,6 @@ export function LinkCardView({ node, selected }: ReactNodeViewProps) {
             <img
               src={a.image}
               alt=""
-              loading="lazy"
               onError={() => setImageBroken(true)}
             />
           </span>

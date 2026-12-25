@@ -9,7 +9,6 @@ export const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** Error thrown for any non-2xx response, carrying the status and parsed body. */
 export class ApiError extends Error {
   readonly status: number;
   readonly data: unknown;
@@ -33,7 +32,6 @@ export interface RequestOptions {
 
 let refreshPromise: Promise<string | null> | null = null;
 
-// note: calls the refresh-token endpoint and syncs the resulting tokens into cookies and the auth atom
 async function performTokenRefresh(currentRefreshToken: string): Promise<string | null> {
   try {
     const res = await fetch(`${BASE_URL}${urls.RefreshToken}`, {
@@ -69,7 +67,6 @@ async function performTokenRefresh(currentRefreshToken: string): Promise<string 
   }
 }
 
-// note: dedupes concurrent refresh calls behind a single in-flight promise
 export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) {
     return refreshPromise;
@@ -87,7 +84,6 @@ export async function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
-// note: react-router loader that restores the access token before the protected route renders
 export async function protectedRouteLoader() {
   const token = getDefaultStore().get(authTokenAtom);
   if (!token && getRefreshToken()) {
@@ -105,7 +101,6 @@ function buildQuery(params: Record<string, unknown>): string {
   return qs ? `?${qs}` : '';
 }
 
-/** Thin typed wrapper over fetch. Resolves with the parsed body, throws ApiError on failure. */
 export async function request<T>(url: string, opts: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, params, headers, signal, _retry } = opts;
 

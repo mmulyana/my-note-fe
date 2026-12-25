@@ -10,7 +10,6 @@ export interface SlashState {
   clientRect?: (() => DOMRect | null) | null;
 }
 
-// note: the extension only reports state, React menu decides what to render and do
 export interface SlashBridge {
   open: (state: SlashState) => void;
   close: () => void;

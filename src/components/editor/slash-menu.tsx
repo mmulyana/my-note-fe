@@ -50,7 +50,6 @@ interface SlashMenuProps {
 const MENU_W = 288;
 const FLIP_BELOW = 380;
 
-// note: entry point for the "/" menu; AI, blocks, image, label, pin and folder
 export function SlashMenu({
   editor,
   state,

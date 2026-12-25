@@ -19,6 +19,8 @@ export type TodoListItem = NoteTodoItem & {
   note?: { id: string; title: string; secret: boolean; total: number; done: number };
   childCount?: number;
   childDone?: number;
+  groupKey?: string;
+  groupTotal?: number;
 };
 
 export interface IApiPaged<T> extends IApi<T> {
@@ -31,7 +33,7 @@ export type Notes = {
   childCount?: number;
   title: string;
   preview: string;
-  cover?: string;
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
   todoSummary: { total: number; done: number };
   todos?: NoteTodoItem[];
@@ -199,8 +201,6 @@ export interface LinkDiff {
   unchanged: number;
 }
 
-// the shape GET /links/preview answers with
-// an image uploaded into a note; external-URL images are not attachments
 export interface AttachmentPayload {
   id: string;
   path: string;
@@ -214,15 +214,20 @@ export interface AttachmentPayload {
 export interface AttachmentDiff {
   added: AttachmentPayload[];
   removed: AttachmentPayload[];
-  // only set when the thumbnail changed: an attachment id, or null for none
-  cover?: string | null;
 }
 
 export type LinkPreview = Omit<LinkPayload, "id">;
 
 export type CoverStyle = "full" | "banner" | "overlay";
 
+export interface NoteCoverImage {
+  path: string;
+  thumbPath: string;
+  position: number;
+}
+
 export interface NoteFlags {
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
   archived?: boolean;
   pinned?: boolean;
@@ -272,7 +277,7 @@ export interface DocItem {
   blockIds?: string[];
   blocksCursor?: number | null;
   preview: string;
-  cover?: string;
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
   todoSummary: { total: number; done: number };
   todos?: NoteTodoItem[];
@@ -342,6 +347,7 @@ export interface NoteDetail {
   secret?: boolean;
   pinned?: boolean;
   archived?: boolean;
+  cover?: NoteCoverImage | null;
   coverStyle?: CoverStyle;
 }
 
@@ -350,3 +356,36 @@ export interface BlocksPage {
   hasMore: boolean;
   nextCursor: number | null;
 }
+
+export type CollectionItemType = "image" | "link";
+
+export type CollectionItem = {
+  id: string;
+  collectionId?: string | null;
+  noteId?: string;
+  type: CollectionItemType;
+  url: string;
+  title: string;
+  description: string;
+  image: string;
+  favicon: string;
+  siteName: string;
+  path: string;
+  thumbPath: string;
+  width: number;
+  height: number;
+  createdAt: string;
+};
+
+export type Collection = {
+  id: string;
+  name: string;
+  count: number;
+  previews: CollectionItem[];
+};
+
+export type CollectionList = {
+  collections: Collection[];
+  unsorted: { count: number; previews: CollectionItem[] };
+  notes: { id: string; title: string; count: number; previews: CollectionItem[] }[];
+};

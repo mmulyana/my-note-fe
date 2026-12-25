@@ -1,12 +1,14 @@
 import { useEffect } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { noteModalOpenAtom, noteViewAtom } from "@/store/document";
-import { IconMaximize, IconPin, IconPinFilled } from "@tabler/icons-react";
+import { IconMaximize, IconPhoto, IconPin, IconPinFilled } from "@tabler/icons-react";
+import { morphToNotePage } from "@/lib/note-page-morph";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import { EditorBody } from ".";
 import { useNoteEditor } from "./session";
 import { NoteDropdown } from "./note-dropdown";
+import { CoverHeader } from "./cover-header";
 import { ParentCrumb, SubNotesCards, SubNotesToggle } from "./sub-notes";
 
 export function NoteModal() {
@@ -34,13 +36,15 @@ export function NoteModal() {
 
   return (
     <div
+      data-note-backdrop
       className="main-layout fixed inset-0 z-50 flex justify-center bg-black/55 backdrop-blur-[3px] animate-[modal-backdrop-in_0.15s_cubic-bezier(0.23,1,0.32,1)] overflow-y-auto items-start pt-[max(48px,8vh)] px-4 pb-4"
       onMouseDown={note?.close}
     >
       <div className="relative flex w-full max-w-140 flex-col">
       <div
         data-shockwave-host
-        className="relative bg-surface animate-[modal-in_0.18s_cubic-bezier(0.23,1,0.32,1)] w-full rounded-[16px] shadow-card-lg"
+        data-note-modal
+        className="group/note relative bg-surface animate-[modal-in_0.18s_cubic-bezier(0.23,1,0.32,1)] w-full rounded-[16px] shadow-card-lg"
         onMouseDown={(e) => e.stopPropagation()}
       >
         {note ? (
@@ -52,11 +56,26 @@ export function NoteModal() {
           )}
           aria-busy={note.switching}
         >
+        <CoverHeader className="rounded-t-[16px]" />
         <header className="flex items-center gap-2 px-[18px] pt-[14px] pb-2.5">
           {note.doc.parent && <ParentCrumb />}
           <span className="min-w-0 truncate text-[11px] text-ink-3">
             {note.updatedText}
           </span>
+          {!note.cover && (
+            <button
+              type="button"
+              onClick={note.onCoverPick}
+              disabled={note.coverBusy}
+              className={cn(
+                "flex h-6 flex-none cursor-pointer items-center gap-1 rounded-md px-1.5 text-[11px] text-ink-3 outline-none transition-[opacity,background,color] hover:bg-surface-hi hover:text-ink focus-visible:opacity-100",
+                !note.coverBusy && "opacity-0 group-hover/note:opacity-100",
+              )}
+            >
+              <IconPhoto size={13} />
+              {note.coverBusy ? "Uploading" : "Add cover"}
+            </button>
+          )}
           <div className="ml-auto flex items-center gap-1 shrink-0">
             <SubNotesToggle />
             <button
@@ -74,7 +93,7 @@ export function NoteModal() {
             </button>
             <button
               type="button"
-              onClick={() => navigate(`/note/${note.doc.id}`)}
+              onClick={() => void morphToNotePage(() => navigate(`/note/${note.doc.id}`))}
               className="grid place-items-center w-7 h-7 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink outline-none cursor-pointer"
               aria-label="Open as page"
               title="Open as page"
@@ -101,6 +120,7 @@ export function NoteModal() {
               onSecret={note.onSecret}
               secret={note.doc.secret}
               cover={note.cover}
+              onAddCover={note.onCoverPick}
               onCoverStyle={note.onCoverStyle}
             />
           </div>

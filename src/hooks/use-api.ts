@@ -15,7 +15,6 @@ type ApiOptionsBase<TResponse> = {
   queryKey?: readonly unknown[];
   enabled?: boolean;
   autoRefetchOnWindowFocus?: boolean;
-  /** Keep showing the previous result while a new query key loads (e.g. search). */
   keepPreviousData?: boolean;
   staleTime?: number;
   gcTime?: number;

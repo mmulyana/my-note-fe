@@ -17,7 +17,6 @@ export type LinkCardState = "loading" | "ready";
 
 export const LINK_CARD_NAME = "linkCard";
 
-// note: hanya paste yang isinya persis satu URL http(s) yang jadi card
 const URL_ONLY = /^https?:\/\/\S+$/i;
 
 export function hostOf(url: string): string {
@@ -28,7 +27,6 @@ export function hostOf(url: string): string {
   }
 }
 
-// note: label yang dipakai card selama belum punya title sendiri
 export function labelOf(url: string): string {
   return hostOf(url) || url;
 }
@@ -44,7 +42,6 @@ export interface LinkCardAttrs {
   state: LinkCardState;
 }
 
-// note: tiap field metadata disimpan lewat satu atribut data-* huruf kecil
 const dataAttr = (name: string) => {
   const key = `data-${name.toLowerCase()}`;
   return {
@@ -96,13 +93,11 @@ export const LinkCard = Node.create({
         tag: 'a[data-type="link-card"]',
         // note: priority di atas Link mark supaya anchor card diklaim duluan saat parse
         priority: 100,
-        // note: tolak card tanpa url supaya tidak pernah masuk kembali ke dokumen
         getAttrs: (el) => ((el as HTMLElement).getAttribute("data-url") ? null : false),
       },
     ];
   },
 
-  // note: render anchor mandiri supaya tampilan read-only cukup pakai HTML tersimpan
   renderHTML({ node }) {
     const a = node.attrs as LinkCardAttrs;
 
@@ -168,7 +163,6 @@ export const LinkCard = Node.create({
       new Plugin({
         key: new PluginKey("linkCardPaste"),
         props: {
-          // note: bikin ulang id card hasil copy supaya tidak ada dua card ber-id sama
           transformPasted: (slice) =>
             new Slice(remintIds(slice.content), slice.openStart, slice.openEnd),
 
@@ -185,7 +179,6 @@ export const LinkCard = Node.create({
               state: "loading" as LinkCardState,
             });
 
-            // note: ganti paragraph kosong tempat caret supaya tidak tersisa di atas card
             const inEmptyBlock =
               view.state.selection.empty &&
               $from.parent.isTextblock &&
@@ -196,7 +189,6 @@ export const LinkCard = Node.create({
               tr.replaceWith($from.before(), $from.after(), [card, paragraph]);
             } else {
               tr.replaceSelectionWith(card);
-              // note: sisipkan paragraph kalau card jatuh di paling akhir dokumen
               if (tr.selection.to >= tr.doc.content.size) {
                 tr.insert(
                   tr.selection.to,
@@ -205,7 +197,6 @@ export const LinkCard = Node.create({
               }
             }
 
-            // note: taruh caret di text block setelah card supaya langsung bisa mengetik
             const end = tr.selection.to;
             const $end = tr.doc.resolve(Math.min(end, tr.doc.content.size));
             tr.setSelection(TextSelection.near($end, 1));
@@ -237,7 +228,6 @@ function remintIds(fragment: Fragment): Fragment {
   return Fragment.fromArray(out);
 }
 
-// note: posisi card dengan id ini, -1 kalau sudah tidak ada
 function findById(editor: Editor, id: string): number {
   let pos = -1;
   editor.state.doc.descendants((node, at) => {
@@ -248,7 +238,6 @@ function findById(editor: Editor, id: string): number {
   return pos;
 }
 
-// note: fetch ditaruh di sini supaya node view tetap murni renderer
 async function hydrate(editor: Editor, id: string, url: string) {
   let preview: LinkPreview | null = null;
   try {
@@ -260,7 +249,7 @@ async function hydrate(editor: Editor, id: string, url: string) {
   if (!editor || editor.isDestroyed) return;
 
   const pos = findById(editor, id);
-  if (pos === -1) return; // note: card dihapus saat fetch berjalan
+  if (pos === -1) return;
 
   const node = editor.state.doc.nodeAt(pos);
   if (!node) return;
@@ -294,13 +283,11 @@ async function hydrate(editor: Editor, id: string, url: string) {
       state: "ready" as LinkCardState,
     });
   } else {
-    // note: preview gagal, turunkan jadi link biasa
     const link = state.schema.marks.link;
     const text = state.schema.text(url, link ? [link.create({ href: url })] : undefined);
     tr.replaceWith(pos, pos + node.nodeSize, state.schema.nodes.paragraph.create(null, text));
   }
 
-  // note: perubahan hasil hydrate tidak masuk undo history
   tr.setMeta("addToHistory", false);
   editor.view.dispatch(tr);
 }

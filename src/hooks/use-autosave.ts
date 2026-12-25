@@ -18,7 +18,6 @@ import {
   diffLinks,
   diffTodos,
   extractAttachments,
-  extractCoverId,
   extractLabels,
   extractLinks,
   extractTodos,
@@ -56,7 +55,6 @@ export function useAutoSave({
   const baselineRef = useRef<TodoPayload[] | null>(null);
   const linkBaselineRef = useRef<LinkPayload[] | null>(null);
   const attachmentBaselineRef = useRef<AttachmentPayload[] | null>(null);
-  const coverBaselineRef = useRef<string | null | undefined>(undefined);
   const blockBaselineRef = useRef<BlockSnapshot[] | null>(null);
   const initialContentRef = useRef<string | null>(null);
   const lockedRef = useRef(locked);
@@ -69,7 +67,6 @@ export function useAutoSave({
     if (baselineRef.current === null) baselineRef.current = startEmpty ? [] : extractTodos(editor.getJSON());
     if (linkBaselineRef.current === null) linkBaselineRef.current = startEmpty ? [] : extractLinks(editor.getJSON());
     if (attachmentBaselineRef.current === null) attachmentBaselineRef.current = startEmpty ? [] : extractAttachments(editor.getJSON());
-    if (coverBaselineRef.current === undefined) coverBaselineRef.current = startEmpty ? null : extractCoverId(editor.getJSON());
     if (blockBaselineRef.current === null) {
       blockBaselineRef.current = startEmpty
         ? []
@@ -86,7 +83,6 @@ export function useAutoSave({
       baselineRef.current = extractTodos(json);
       linkBaselineRef.current = extractLinks(json);
       attachmentBaselineRef.current = extractAttachments(json);
-      coverBaselineRef.current = extractCoverId(json);
       blockBaselineRef.current = snapshotOf(extractBlocks(json), known);
       initialContentRef.current = editor.getHTML();
     },
@@ -106,9 +102,6 @@ export function useAutoSave({
     const attachments = extractAttachments(json);
     const attachmentDiff = diffAttachments(attachmentBaselineRef.current ?? [], attachments);
     attachmentBaselineRef.current = attachments;
-    const cover = extractCoverId(json);
-    if (cover !== (coverBaselineRef.current ?? null)) attachmentDiff.cover = cover;
-    coverBaselineRef.current = cover;
     const labels = extractLabels(json);
     const { preview } = deriveListFields(content);
     const { diff: blockDiff, snapshot } = diffBlocks(
@@ -119,7 +112,6 @@ export function useAutoSave({
     return { blockDiff, preview, todos, todoDiff, links, linkDiff, attachments, attachmentDiff, labels };
   }, [editor]);
 
-  // note: used for non-editor changes (e.g. folder picks)
   const triggerSave = useCallback(async (overrideFolderId?: string | null) => {
     if (!editor) return;
     const payload = buildPayload();
@@ -132,7 +124,6 @@ export function useAutoSave({
     setLastSavedAt(new Date());
   }, [editor, buildPayload]);
 
-  // note: build the current payload and cancel any pending debounced save. Used when another action (archive/pin/secret) persists the note itself, so the editor
   const flushPayload = useCallback((): DocumentPayload | null => {
     if (timerRef.current) clearTimeout(timerRef.current);
     dirtyRef.current = false;

@@ -2,11 +2,14 @@ import { NavLink, useLocation } from "react-router-dom";
 import { memo, useEffect, useRef, useState, type ComponentType } from "react";
 import {
   IconCircleCheck,
+  IconInbox,
   IconLayoutSidebar,
   IconLayoutSidebarFilled,
   IconPin,
+  IconPlus,
   IconSearch,
 } from "@tabler/icons-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useIsMobile } from "@/hooks/use-is-mobile";
@@ -14,6 +17,8 @@ import { useApi } from "@/hooks/use-api";
 import { urls } from "@/lib/urls";
 import type { Counts, IApi } from "@/lib/types";
 import { SearchDialog } from "@/components/common/search-dialog";
+import { UNSORTED, useCollections } from "@/hooks/use-collections";
+import { NewCollectionMenu } from "@/components/collections/new-collection-menu";
 import NewNoteButton from "./new-note-button";
 import FoldersWrapper from "./folders-wrapper";
 import LabelsWrapper from "./labels-wrapper";
@@ -21,6 +26,7 @@ import {
   AllNotesIcon,
   AppLogoIcon,
   ArchiveIcon,
+  CollectionsIcon,
   TodoIcon,
 } from "@/components/icons";
 
@@ -35,6 +41,7 @@ type NavItem = {
 const topItems: NavItem[] = [
   { to: "/", label: "Notes", count: "notes", icon: AllNotesIcon, activeColor: "text-blue-600" },
   { to: "/todos", label: "Task", count: "todos", icon: TodoIcon, activeColor: "text-teal-600" },
+  { to: "/collections", label: "Collections", icon: CollectionsIcon, activeColor: "text-violet-600" },
 ];
 
 const pinnedItem: NavItem = {
@@ -78,6 +85,28 @@ const completedItem: NavItem = {
 const noteItems = [allItem, pinnedItem, archiveItem];
 const taskItems = [taskAllItem, completedItem];
 
+const collectionItems: NavItem[] = [
+  { to: "/collections", label: "All", icon: CollectionsIcon, activeColor: "text-violet-600" },
+  {
+    to: `/collections/${UNSORTED}`,
+    label: "Unsorted",
+    icon: IconInbox,
+    activeColor: "text-violet-600",
+  },
+];
+
+const moduleItems = {
+  "/": noteItems,
+  "/todos": taskItems,
+  "/collections": collectionItems,
+};
+
+function activeModule(pathname: string): keyof typeof moduleItems {
+  if (pathname.startsWith("/todos")) return "/todos";
+  if (pathname.startsWith("/collections")) return "/collections";
+  return "/";
+}
+
 const iconButton =
   "h-8 w-8 flex items-center justify-center rounded-[8px] text-ink-2 transition-[color,transform,opacity] duration-150 hover:text-ink-1 hover:cursor-pointer active:scale-[0.94]";
 
@@ -100,11 +129,19 @@ type SidebarNavProps = {
 };
 
 function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
-  const onTasks = useLocation().pathname.startsWith("/todos");
+  const module = activeModule(useLocation().pathname);
+  const onCollections = module === "/collections";
+  const { collections, unsorted, notes } = useCollections(onCollections);
   const { data: counts } = useApi<IApi<Counts>>({
     url: urls.NotesCounts,
     queryKey: ["notes", "counts"],
   });
+
+  const navCount = (item: NavItem) => {
+    if (item.to === "/collections") return collections.length + notes.length;
+    if (item.to === `/collections/${UNSORTED}`) return unsorted.count;
+    return item.count ? Number(counts?.data?.[item.count] ?? 0) : 0;
+  };
 
   const rootRef = useRef<HTMLDivElement>(null);
   const desktop = Boolean(onToggle);
@@ -146,7 +183,15 @@ function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
             <AppLogoIcon className="ml-1 shrink-0" size={20} />
             <div className="ml-auto flex items-center gap-0.5">
               <SidebarSearch />
-              <NewNoteButton sidebar={false} triggerClassName={iconButton} />
+              {onCollections ? (
+                <NewCollectionMenu>
+                  <button type="button" aria-label="New collection or item" className={iconButton}>
+                    <IconPlus size={18} />
+                  </button>
+                </NewCollectionMenu>
+              ) : (
+                <NewNoteButton sidebar={false} triggerClassName={iconButton} />
+              )}
             {onToggle && (
               <button
                 onClick={onToggle}
@@ -185,25 +230,39 @@ function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
               sidebar ? "flex-row" : "flex-col",
             )}
           >
-            {!sidebar && <NewNoteButton sidebar={false} />}
+            {!sidebar &&
+              (onCollections ? (
+                <NewCollectionMenu>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="New collection or item"
+                    className="rounded-md text-ink hover:bg-surface-hi"
+                  >
+                    <IconPlus />
+                  </Button>
+                </NewCollectionMenu>
+              ) : (
+                <NewNoteButton sidebar={false} />
+              ))}
             {topItems.map((item) => (
               <TopLink
                 key={item.to}
                 item={item}
                 sidebar={sidebar}
                 // note: tab atas adalah penanda modul yang aktif, bukan link ke satu halaman, jadi tetap aktif di sub-halaman seperti /todos/completed
-                active={item.to === "/" ? !onTasks : onTasks}
+                active={item.to === module}
               />
             ))}
           </div>
           <div className="mt-2 flex flex-col gap-1">
-            {(onTasks ? taskItems : noteItems).slice(sidebar ? 0 : 1).map(
+            {moduleItems[module].slice(sidebar ? 0 : 1).map(
               (item) => (
                 <TopLink
                   key={item.to}
                   item={item}
                   sidebar={sidebar}
-                  count={item.count ? Number(counts?.data?.[item.count] ?? 0) : 0}
+                  count={navCount(item)}
                   wide
                 />
               ),
@@ -216,7 +275,7 @@ function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
             sidebar && "sidebar-folders-enter",
           )}
         >
-          {!onTasks && (
+          {module === "/" && (
             <>
               <FoldersWrapper sidebar={sidebar} />
               <LabelsWrapper sidebar={sidebar} />

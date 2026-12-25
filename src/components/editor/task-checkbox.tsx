@@ -78,7 +78,6 @@ interface TaskMetaProps {
   deadline: string | null;
   onChange: (attrs: TaskMetaChange) => void;
   onDelete?: () => void;
-  /* note: false keeps the chips but drops the dots trigger, for read-only previews */
   showActions?: boolean;
 }
 

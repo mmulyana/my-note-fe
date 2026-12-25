@@ -31,7 +31,6 @@ export function useDocumentEditor(
     extensions: [
       StarterKit.configure({
         codeBlock: false,
-        // visible drop indicator while dragging blocks in both themes
         dropcursor: { color: "var(--accent)", width: 2 },
       }),
       CustomCodeBlock,
@@ -62,7 +61,6 @@ export function useDocumentEditor(
     editable,
     immediatelyRender: false,
     editorProps: {
-      // horizontal padding comes from the modal (.modal-pad); keep a min height
       attributes: {
         class: "rich-content min-h-[240px]",
         // no red squiggles from the browser's spell/grammar checker,

@@ -19,7 +19,6 @@ interface AiBubbleMenuProps {
   busy: boolean;
 }
 
-// note: entry point for selected text
 export function AiBubbleMenu({ editor, onRun, busy }: AiBubbleMenuProps) {
   const [asking, setAsking] = useState(false);
   const activeHighlight = useEditorState({
