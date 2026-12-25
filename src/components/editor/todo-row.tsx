@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { IconChevronDown, IconLock } from "@tabler/icons-react";
-import { TrashIcon } from "@/components/icons";
+import { AllNotesIcon, TrashIcon } from "@/components/icons";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/context-menu";
 import { TaskBadges, TaskCheckbox } from "@/components/editor/task-checkbox";
 import { TodoSheet } from "@/components/common/todo-sheet";
-import { TodoInput, type TodoValues } from "@/components/editor/todo-composer";
+import { TodoInput, type TodoMeta, type TodoValues } from "@/components/editor/todo-composer";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { TodoProgress } from "@/components/editor/todo-progress";
 import { request } from "@/lib/api-client";
@@ -78,6 +78,7 @@ function TodoLine({
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [draftMeta, setDraftMeta] = useState<TodoMeta | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
@@ -112,6 +113,7 @@ function TodoLine({
   const secret = todo.note?.secret ?? false;
   const noteTitle = todo.note?.title.trim() || "Untitled";
   const childCount = todo.childCount ?? 0;
+  const meta = (editing && draftMeta) || todo;
 
   return (
     <>
@@ -120,7 +122,7 @@ function TodoLine({
       <div className={cn("flex items-start gap-2.5 px-2.5", root ? "py-2.5" : "py-1.5")}>
         <div className="flex h-[18px] flex-none items-center">
           <TaskCheckbox
-            className="rounded-[6px]"
+            className="size-[18px]! rounded-[6px]"
             checked={todo.checked}
             onChange={(checked) => !secret && onToggle(todo.id, checked)}
           />
@@ -132,6 +134,7 @@ function TodoLine({
               autoFocus
               submitOnBlur
               initial={initial}
+              onMetaChange={setDraftMeta}
               onCancel={() => setEditing(false)}
               onSubmit={(values) => {
                 setEditing(false);
@@ -143,7 +146,10 @@ function TodoLine({
               onClick={() => {
                 if (secret) return;
                 if (isMobile) setSheetOpen(true);
-                else setEditing(true);
+                else {
+                  setDraftMeta(null);
+                  setEditing(true);
+                }
               }}
               className={cn(
                 "block break-words text-[14px] leading-[18px] transition-colors duration-200",
@@ -157,30 +163,34 @@ function TodoLine({
             </span>
           )}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
-            {!secret && !(editing && !isMobile) && (
+            {!secret && (
               <TaskBadges
-                priority={todo.priority}
-                deadline={todo.deadline}
-                tags={todo.tags}
+                priority={meta.priority}
+                deadline={meta.deadline}
+                tags={meta.tags}
                 checked={todo.checked}
               />
+            )}
+            {root && !hideNote && todo.noteId && (
+              <button
+                type="button"
+                onClick={() => todo.noteId && onOpenNote(todo.noteId)}
+                className="flex h-5 min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-[7px] border border-line-2 px-1.5 text-[11px] font-medium text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
+              >
+                {secret ? (
+                  <IconLock size={12} className="flex-none" />
+                ) : (
+                  <AllNotesIcon className="size-3 flex-none" />
+                )}
+                <span className={cn("truncate", secret && "select-none blur-[3px]")}>
+                  {noteTitle}
+                </span>
+              </button>
             )}
             {childCount > 0 && (
               <TodoProgress done={todo.childDone ?? 0} total={childCount} />
             )}
           </div>
-          {root && !hideNote && todo.noteId && (
-            <button
-              type="button"
-              onClick={() => todo.noteId && onOpenNote(todo.noteId)}
-              className="mt-0.5 flex max-w-full cursor-pointer items-center gap-1 text-xs text-ink-3 transition-colors hover:text-ink-2"
-            >
-              {secret && <IconLock size={11} className="flex-none" />}
-              <span className={cn("truncate", secret && "select-none blur-[3px]")}>
-                {noteTitle}
-              </span>
-            </button>
-          )}
         </div>
         {childCount > 0 && (
           <button

@@ -1,7 +1,7 @@
 export type TodoStatusFilter = "overdue" | "open" | "done";
 export type TodoPriorityFilter = "none" | "low" | "medium" | "high";
 export type TodoSortKey = "priority" | "overdue" | "updated";
-export type TodoGroupBy = "note" | null;
+export type TodoGroupBy = "note" | "date" | "priority" | "tag" | null;
 export type SortOrder = "asc" | "desc";
 
 export type TodoFilters = {
@@ -49,9 +49,28 @@ export const SORT_OPTIONS: { value: TodoSortKey; label: string }[] = [
   { value: "updated", label: "Last updated" },
 ];
 
-export const GROUP_OPTIONS: { value: "note"; label: string }[] = [
+export const GROUP_OPTIONS: { value: NonNullable<TodoGroupBy>; label: string }[] = [
   { value: "note", label: "Notes" },
+  { value: "date", label: "Date" },
+  { value: "priority", label: "Priority" },
+  { value: "tag", label: "Tags" },
 ];
+
+const DATE_GROUP_LABELS: Record<string, string> = {
+  overdue: "Overdue",
+  today: "Today",
+  tomorrow: "Tomorrow",
+  week: "This week",
+  later: "Later",
+  none: "No date",
+  earlier: "Earlier",
+};
+
+export function groupLabel(groupBy: "date" | "priority" | "tag", key: string): string {
+  if (groupBy === "date") return DATE_GROUP_LABELS[key] ?? key;
+  if (groupBy === "tag") return key === "none" ? "No tags" : key;
+  return PRIORITY_OPTIONS.find((o) => o.value === key)?.label ?? key;
+}
 
 export function folderFilterCount(filters: TodoFilters) {
   return filters.folderIds.length + (filters.noFolder ? 1 : 0);

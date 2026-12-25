@@ -19,6 +19,8 @@ export type TodoListItem = NoteTodoItem & {
   note?: { id: string; title: string; secret: boolean; total: number; done: number };
   childCount?: number;
   childDone?: number;
+  groupKey?: string;
+  groupTotal?: number;
 };
 
 export interface IApiPaged<T> extends IApi<T> {

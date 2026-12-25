@@ -1,7 +1,7 @@
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAtomValue } from "jotai";
-import { useInfiniteQuery, keepPreviousData, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { IconChevronDown, IconListCheck, IconLock } from "@tabler/icons-react";
 import { useDocumentActions } from "@/hooks/use-document-actions";
 import { useLocalStorage } from "@/hooks/use-local-storage";
@@ -14,6 +14,7 @@ import {
   DEFAULT_TODO_FILTERS,
   DEFAULT_TODO_SORT,
   activeFilterCount,
+  groupLabel,
   todoFilterParams,
   type TodoFilters,
   type TodoGroupBy,
@@ -39,34 +40,31 @@ function useTodoPages(params: Record<string, unknown>, enabled = true) {
       ),
     getNextPageParam: (last) =>
       last.meta.page < last.meta.totalPages ? last.meta.page + 1 : undefined,
-    placeholderData: keepPreviousData,
+    // note: hasil pengelompokan lama tidak punya groupKey yang cocok, jadi hanya dipertahankan kalau pilihan grupnya sama
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[2] as Record<string, unknown> | undefined;
+      return before?.groupBy === params.groupBy ? previous : undefined;
+    },
     refetchOnWindowFocus: false,
   });
   return { query, todos: query.data?.pages.flatMap((page) => page.data) ?? [] };
 }
 
-function NoteGroupHeading({
-  todo,
+function GroupHeading({
   first,
   collapsed,
   onToggle,
-  onOpenNote,
+  children,
 }: {
-  todo: TodoListItem;
   first: boolean;
   collapsed: boolean;
   onToggle: () => void;
-  onOpenNote: (noteId: string) => void;
+  children: ReactNode;
 }) {
-  const secret = todo.note?.secret ?? false;
-  const title = todo.noteId ? todo.note?.title.trim() || "Untitled" : "No note";
-  const total = todo.note?.total ?? 0;
-  const done = todo.note?.done ?? 0;
-  const noteId = todo.noteId;
   return (
     <h3
       className={cn(
-        "flex max-w-full items-center gap-1.5 px-1 text-sm font-medium text-ink-2",
+        "flex max-w-full items-center gap-1.5 text-sm font-medium text-ink-2",
         !first && "mt-2",
       )}
     >
@@ -75,15 +73,34 @@ function NoteGroupHeading({
         aria-label={collapsed ? "Expand group" : "Collapse group"}
         aria-expanded={!collapsed}
         onClick={onToggle}
-        className="grid size-5 flex-none cursor-pointer place-items-center rounded-md text-ink-3 transition-colors hover:bg-ink/8 hover:text-ink"
+        className="-ml-4 grid size-5 flex-none cursor-pointer place-items-center rounded-md text-ink-3 transition-colors hover:bg-ink/8 hover:text-ink"
       >
         <IconChevronDown
           size={14}
           className={cn("transition-transform", collapsed && "-rotate-90")}
         />
       </button>
+      {children}
+    </h3>
+  );
+}
+
+function NoteGroupTitle({
+  todo,
+  onOpenNote,
+}: {
+  todo: TodoListItem;
+  onOpenNote: (noteId: string) => void;
+}) {
+  const secret = todo.note?.secret ?? false;
+  const title = todo.noteId ? todo.note?.title.trim() || "Untitled" : "No note";
+  const total = todo.note?.total ?? 0;
+  const done = todo.note?.done ?? 0;
+  const noteId = todo.noteId;
+  return (
+    <>
       {noteId && total > 0 && (
-        <TodoProgress done={done} total={total} hideCount size={18} className="border-0 p-0" />
+        <TodoProgress done={done} total={total} hideCount size={18} className="mr-1 border-0 p-0" />
       )}
       {secret && <IconLock size={12} className="flex-none" />}
       {noteId ? (
@@ -100,7 +117,7 @@ function NoteGroupHeading({
       ) : (
         <span className="truncate">{title}</span>
       )}
-    </h3>
+    </>
   );
 }
 
@@ -151,24 +168,37 @@ export default function TodosPage({ completed = false }: { completed?: boolean }
   });
 
   const renderCards = (items: TodoListItem[]) => {
-    let hidden = false;
+    if (!groupBy) {
+      return items.map((todo) => (
+        <TodoCard
+          key={todo.id}
+          todo={todo}
+          onToggle={(id, checked) => toggle({ id, checked })}
+          onOpenNote={openNote}
+        />
+      ));
+    }
+    const keyOf = (todo: TodoListItem) =>
+      `${groupBy}:${(groupBy === "note" ? todo.noteId : todo.groupKey) ?? "none"}`;
     return items.map((todo, i) => {
-      const noteId = todo.noteId;
-      const newGroup = groupBy === "note" && (i === 0 || items[i - 1].noteId !== noteId);
-      const key = noteId ?? "none";
-      if (newGroup) hidden = collapsed.has(key);
+      const key = keyOf(todo);
+      const hidden = collapsed.has(key);
       return (
-        <Fragment key={todo.id}>
-          {newGroup && (
-            <NoteGroupHeading
-              todo={todo}
-              first={i === 0}
-              collapsed={hidden}
-              onToggle={() => toggleGroup(key)}
-              onOpenNote={openNote}
-            />
+        // note: todo dengan beberapa tag muncul di beberapa grup, jadi id saja tidak unik
+        <Fragment key={groupBy === "tag" ? `${key}/${todo.id}` : todo.id}>
+          {(i === 0 || keyOf(items[i - 1]) !== key) && (
+            <GroupHeading first={i === 0} collapsed={hidden} onToggle={() => toggleGroup(key)}>
+              {groupBy === "note" ? (
+                <NoteGroupTitle todo={todo} onOpenNote={openNote} />
+              ) : (
+                <>
+                  <span className="truncate">{groupLabel(groupBy, todo.groupKey ?? "none")}</span>
+                  <span className="font-normal text-ink-3 tabular-nums">{todo.groupTotal}</span>
+                </>
+              )}
+            </GroupHeading>
           )}
-          {!(groupBy === "note" && hidden) && (
+          {!hidden && (
             <TodoCard
               todo={todo}
               hideNote={groupBy === "note"}
@@ -205,7 +235,13 @@ export default function TodosPage({ completed = false }: { completed?: boolean }
           </div>
         )}
         {todos.length > 0 || overdueTodos.length > 0 ? (
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 pb-4 max-md:pt-2">
+          <div
+            className={cn(
+              "mx-auto flex w-full max-w-3xl flex-col gap-1.5 pb-4 max-md:pt-2",
+              // note: chevron grup keluar 16px dari tepi kiri daftar; di layar sempit yang tidak punya ruang itu, daftarnya digeser supaya chevron tidak terpotong
+              groupBy && "pl-[clamp(0px,calc(16px-(100%-48rem)/2),16px)]",
+            )}
+          >
             {renderCards(todos)}
             <InfiniteSentinel
               hasNextPage={Boolean(main.query.hasNextPage)}
