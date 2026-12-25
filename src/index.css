@@ -1819,6 +1819,46 @@ textarea {
         opacity: 0;
     }
 }
+::view-transition-group(.note-block) {
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* note: gambar ikut membesar bersama bingkainya; di ukuran asli, versi lama dan barunya terlihat dobel */
+::view-transition-old(.note-image),
+::view-transition-new(.note-image),
+::view-transition-old(.note-link-thumb),
+::view-transition-new(.note-link-thumb) {
+    animation-duration: 0.14s;
+    height: 100%;
+    object-fit: cover;
+}
+/* note: bingkai kartu digambar ulang di sini, bukan dari snapshot, supaya garis dan sudutnya tidak ikut melar */
+::view-transition-group(.note-link) {
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+::view-transition-image-pair(.note-link) {
+    display: none;
+}
+::view-transition-group(.note-link-text) {
+    overflow: clip;
+}
+/* note: gambar yang dipotret sendiri lepas dari potongan sudut kartunya */
+::view-transition-group(.note-link-thumb) {
+    overflow: clip;
+    border-radius: 0 7px 7px 0;
+}
+/* note: lebar modal dan halaman berbeda, jadi teks tetap di ukuran asli supaya tidak melar */
+::view-transition-old(.note-block),
+::view-transition-new(.note-block),
+::view-transition-old(.note-link-text),
+::view-transition-new(.note-link-text) {
+    animation-duration: 0.14s;
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+}
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),
     ::view-transition-image-pair(*),

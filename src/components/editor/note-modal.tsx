@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { noteModalOpenAtom, noteViewAtom } from "@/store/document";
 import { IconMaximize, IconPhoto, IconPin, IconPinFilled } from "@tabler/icons-react";
+import { morphToNotePage } from "@/lib/note-page-morph";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import { EditorBody } from ".";
@@ -92,7 +93,7 @@ export function NoteModal() {
             </button>
             <button
               type="button"
-              onClick={() => navigate(`/note/${note.doc.id}`)}
+              onClick={() => void morphToNotePage(() => navigate(`/note/${note.doc.id}`))}
               className="grid place-items-center w-7 h-7 rounded-lg text-ink-3 transition-[background,color] duration-150 hover:bg-surface-hi hover:text-ink focus-visible:bg-surface-hi focus-visible:text-ink outline-none cursor-pointer"
               aria-label="Open as page"
               title="Open as page"

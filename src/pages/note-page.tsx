@@ -14,6 +14,7 @@ import { EditorBody } from "@/components/editor";
 import { useNoteEditor } from "@/components/editor/session";
 import { NoteActionsPill } from "@/components/editor/note-actions-pill";
 import { CoverHeader } from "@/components/editor/cover-header";
+import { morphToNoteModal } from "@/lib/note-page-morph";
 import { ParentCrumb, SubNotesCards } from "@/components/editor/sub-notes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LabelsIcon } from "@/components/icons";
@@ -38,10 +39,15 @@ export default function NotePage() {
     if (store.get(editingIdAtom) !== id) openNoteData(id);
   }, [id, openNoteData, store]);
 
-  const goBack = useCallback(() => {
+  const leave = useCallback(() => {
     if (location.key === "default") navigate("/");
     else navigate(-1);
   }, [location.key, navigate]);
+
+  const goBack = useCallback(() => {
+    if (isMobile) leave();
+    else void morphToNoteModal(leave);
+  }, [isMobile, leave]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -53,7 +59,7 @@ export default function NotePage() {
 
   const handleDelete = () => {
     note?.onDelete();
-    if (!isMobile) goBack();
+    if (!isMobile) leave();
   };
 
   const noteRef = useRef(note);
