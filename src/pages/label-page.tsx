@@ -46,7 +46,7 @@ export default function LabelPage() {
     <>
       {docs.length > 0 ? (
         <>
-          <div className="max-md:pt-2">
+          <div className="pr-[7px] max-md:pt-2">
             <NotesBoard
               docs={docs}
               view={view}

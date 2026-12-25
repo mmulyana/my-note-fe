@@ -58,7 +58,7 @@ export const roundGlassClass = cn(
 
 export const triggerActiveClass = "text-ink";
 
-const markerClass =
+export const markerClass =
   "absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-surface";
 
 export const panelClass =

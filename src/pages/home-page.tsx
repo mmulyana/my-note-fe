@@ -8,6 +8,7 @@ import { searchQueryAtom } from "@/store/search";
 import { buildQuery, toDocItem } from "@/lib/utils";
 import { useApi } from "@/hooks/use-api";
 import { useInfiniteApi } from "@/hooks/use-infinite-api";
+import { useLabelFilter } from "@/hooks/use-label-filter";
 import { InfiniteSentinel } from "@/components/common/infinite-sentinel";
 import { useAtomValue } from "jotai";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,10 +20,18 @@ export default function DocumentEditorPage() {
   const search = useAtomValue(searchQueryAtom);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
+  const { labelId } = useLabelFilter();
+  const filtering = Boolean(debouncedSearch || labelId);
+
   const { data: pinnedData } = useApi<IApi<Notes[]>>({
-    url: buildQuery(urls.Notes, { q: debouncedSearch, pinned: true }),
-    queryKey: debouncedSearch
-      ? ["notes", "pinned", { search: debouncedSearch }]
+    url: buildQuery(urls.Notes, {
+      q: debouncedSearch,
+      pinned: true,
+      labelId,
+      archived: false,
+    }),
+    queryKey: filtering
+      ? ["notes", "pinned", { search: debouncedSearch, labelId }]
       : ["notes", "pinned"],
     keepPreviousData: true,
     gcTime: 0,
@@ -35,9 +44,9 @@ export default function DocumentEditorPage() {
     fetchNextPage,
   } = useInfiniteApi<Notes>({
     url: urls.Notes,
-    params: { q: debouncedSearch, pinned: false },
-    queryKey: debouncedSearch
-      ? ["notes", { search: debouncedSearch }]
+    params: { q: debouncedSearch, pinned: false, labelId, archived: false },
+    queryKey: filtering
+      ? ["notes", { search: debouncedSearch, labelId }]
       : ["notes"],
     keepPreviousData: true,
     gcTime: 0,
@@ -51,7 +60,7 @@ export default function DocumentEditorPage() {
     ...notes.map(toDocItem),
   ];
   const searching = debouncedSearch.length > 0;
-  const arranging = arrangeMode && !searching;
+  const arranging = arrangeMode && !filtering;
 
   const handleReorder = async ({ id, prevId, nextId }: ReorderMove) => {
     try {
@@ -67,7 +76,7 @@ export default function DocumentEditorPage() {
   return (
     <div className="w-full pr-[7px] max-md:pt-2">
       <SelectionBar />
-      {!searching && <GroupWithNotes />}
+      {!filtering && <GroupWithNotes />}
       {docs.length > 0 ? (
         <>
           <NotesBoard
@@ -85,15 +94,17 @@ export default function DocumentEditorPage() {
       ) : (
         <div className="flex flex-col items-center gap-2 py-22.5 text-center text-ink-3">
           <div className="grid place-items-center w-19.5 h-19.5 rounded-full bg-surface-2 border border-line mb-1.5">
-            {searching ? <IconSearch size={30} /> : <IconFileText size={30} />}
+            {filtering ? <IconSearch size={30} /> : <IconFileText size={30} />}
           </div>
           <div className="text-[17px] font-semibold text-ink-2">
-            {searching ? "No results" : "No notes yet"}
+            {filtering ? "No results" : "No notes yet"}
           </div>
           <div className="text-sm max-w-75">
             {searching
               ? `No notes match "${debouncedSearch}".`
-              : "Tap the + button to create your first note."}
+              : labelId
+                ? "No notes with this label."
+                : "Tap the + button to create your first note."}
           </div>
         </div>
       )}

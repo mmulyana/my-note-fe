@@ -38,6 +38,7 @@ import { FolderColorPicker } from "@/components/common/folder-color-picker";
 import { InfiniteSentinel } from "@/components/common/infinite-sentinel";
 import { useApi } from "@/hooks/use-api";
 import { useInfiniteApi } from "@/hooks/use-infinite-api";
+import { useLabelFilter } from "@/hooks/use-label-filter";
 import { request } from "@/lib/api-client";
 import type { DocItem, Folder, IApi, Notes } from "@/lib/types";
 import { toDocItem } from "@/lib/utils";
@@ -49,6 +50,7 @@ const noopReorder = async () => {};
 
 export default function FolderPage() {
   const view = useAtomValue(homeViewAtom);
+  const { labelId } = useLabelFilter();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -72,11 +74,12 @@ export default function FolderPage() {
     items: notes,
     hasNextPage,
     isFetching,
+    isPending,
     fetchNextPage,
   } = useInfiniteApi<Notes>({
     url: urls.Notes,
-    params: { folderId: id },
-    queryKey: ["notes", { folderId: id }],
+    params: { folderId: id, labelId, archived: false },
+    queryKey: ["notes", { folderId: id, labelId }],
     enabled: !!id,
   });
 
@@ -308,7 +311,7 @@ export default function FolderPage() {
 
       {docs.length > 0 ? (
         <>
-          <div className="max-md:pt-2">
+          <div className="pr-[7px] max-md:pt-2">
             <NotesBoard
               docs={docs}
               view={view}
@@ -322,7 +325,7 @@ export default function FolderPage() {
             onLoadMore={fetchNextPage}
           />
         </>
-      ) : (
+      ) : isPending ? null : (
         <div className="flex flex-col items-center gap-2 py-22.5 text-center text-ink-3">
           <div className="grid place-items-center w-19.5 h-19.5 rounded-full bg-surface-2 border border-line mb-1.5">
             <IconFileText size={30} />
@@ -331,7 +334,9 @@ export default function FolderPage() {
             No documents
           </div>
           <div className="text-sm max-w-75">
-            No notes in folder "{folder?.name ?? ""}" yet.
+            {labelId
+              ? "No notes with this label."
+              : `No notes in folder "${folder?.name ?? ""}" yet.`}
           </div>
         </div>
       )}
