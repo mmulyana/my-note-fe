@@ -50,6 +50,8 @@ export function DocumentCard({ doc, onOpen }: DocumentCardProps) {
         />
       )}
       <article
+        // note: kartu sub-note berada di dalam modal, dan kartu rahasia tampil blur, jadi keduanya tidak ikut morph ke modal
+        data-note-card={onOpen || isSecret ? undefined : doc.id}
         className={cn(
           "group relative flex flex-col cursor-pointer rounded-[16px] bg-surface text-ink overflow-hidden outline-none shadow-[0_1px_3px_rgb(0_0_0/0.06)] transition-shadow duration-200 hover:shadow-[0_2px_8px_rgb(0_0_0/0.1)] focus-visible:ring-2 focus-visible:ring-brand",
           isOverlay && "min-h-48",

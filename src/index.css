@@ -1785,6 +1785,40 @@ textarea {
     height: 100%;
     object-fit: cover;
 }
+::view-transition-group(note-morph) {
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+::view-transition-image-pair(note-morph) {
+    overflow: clip;
+    border-radius: 16px;
+    background: var(--surface);
+}
+/* note: isi kartu dan modal berbeda, jadi keduanya tetap di ukuran asli dan hanya bertukar lewat fade; kalau mengikuti bingkai teksnya terlihat gepeng */
+::view-transition-old(note-morph),
+::view-transition-new(note-morph) {
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+    mix-blend-mode: normal;
+}
+/* note: keyframes sendiri, karena animasi bawaan browser memaksa plus-lighter yang membuat latar bingkai tampak lebih terang */
+::view-transition-old(note-morph) {
+    animation: note-morph-out 0.12s ease-out both;
+}
+::view-transition-new(note-morph) {
+    animation: note-morph-in 0.2s ease-out both;
+}
+@keyframes note-morph-out {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes note-morph-in {
+    from {
+        opacity: 0;
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),
     ::view-transition-image-pair(*),

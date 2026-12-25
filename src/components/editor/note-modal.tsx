@@ -35,12 +35,14 @@ export function NoteModal() {
 
   return (
     <div
+      data-note-backdrop
       className="main-layout fixed inset-0 z-50 flex justify-center bg-black/55 backdrop-blur-[3px] animate-[modal-backdrop-in_0.15s_cubic-bezier(0.23,1,0.32,1)] overflow-y-auto items-start pt-[max(48px,8vh)] px-4 pb-4"
       onMouseDown={note?.close}
     >
       <div className="relative flex w-full max-w-140 flex-col">
       <div
         data-shockwave-host
+        data-note-modal
         className="group/note relative bg-surface animate-[modal-in_0.18s_cubic-bezier(0.23,1,0.32,1)] w-full rounded-[16px] shadow-card-lg"
         onMouseDown={(e) => e.stopPropagation()}
       >

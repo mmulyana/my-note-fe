@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useStore } from "jotai";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -18,6 +18,7 @@ import { newId, deriveListFields, toDocItem } from "@/lib/utils";
 import { ApiError, request } from "@/lib/api-client";
 import type { JSONContent } from "@tiptap/react";
 import type { IApi } from "@/lib/types";
+import { morphNoteClose, morphNoteOpen } from "@/lib/note-morph";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { urls } from "@/lib/urls";
 
@@ -205,7 +206,7 @@ export function useDocumentActions() {
   const openNoteData = useCallback(
     async (id: string) => {
       const doc = await fetchNoteDoc(id);
-      if (doc) showNoteDoc(doc);
+      if (doc) morphNoteOpen(id, () => showNoteDoc(doc));
     },
     [fetchNoteDoc, showNoteDoc],
   );
@@ -328,6 +329,7 @@ export function useDocumentActions() {
     [persist],
   );
 
+  const closingRef = useRef(false);
   const closeEditor = useCallback(
     async (final: FinalContent, { reset = true }: { reset?: boolean } = {}) => {
       const id = store.get(editingIdAtom);
@@ -335,7 +337,16 @@ export function useDocumentActions() {
       const wasNew = store.get(isNewNoteAtom);
       const hasChildren = (store.get(editingDocAtom)?.children?.length ?? 0) > 0;
       const hasCover = Boolean(store.get(editingDocAtom)?.cover);
-      if (reset) resetEditing();
+      if (reset) {
+        // note: penutupan jatuh setelah snapshot, jadi klik atau Escape kedua di sela itu harus diabaikan
+        if (closingRef.current) return;
+        closingRef.current = true;
+        try {
+          await morphNoteClose(id, resetEditing);
+        } finally {
+          closingRef.current = false;
+        }
+      }
 
       if (!id) return;
 
