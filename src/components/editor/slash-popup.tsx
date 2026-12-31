@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { IconCheck } from "@tabler/icons-react";
 import type { Editor } from "@tiptap/react";
 import { useApi } from "@/hooks/use-api";
+import { placeInViewport, useVisualViewport } from "@/hooks/use-visual-viewport";
 import { UPLOAD_ACCEPT, uploadImageWithThumb } from "@/lib/upload";
 import { assetUrl, urls } from "@/lib/urls";
 import { newId } from "@/lib/utils";
@@ -35,7 +36,7 @@ interface SlashPopupProps {
 }
 
 const POPUP_W = 240;
-const FLIP_BELOW = 280;
+const POPUP_H = 280;
 
 export function SlashPopup({
   editor,
@@ -46,6 +47,7 @@ export function SlashPopup({
   folderId,
   onFolderChange,
 }: SlashPopupProps) {
+  useVisualViewport(true);
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -75,12 +77,6 @@ export function SlashPopup({
       window.removeEventListener("mousedown", onDown, true);
     };
   }, [editor]);
-
-  const left = Math.max(
-    8,
-    Math.min(anchor.left, window.innerWidth - POPUP_W - 8),
-  );
-  const flip = window.innerHeight - anchor.bottom < FLIP_BELOW;
 
   let body: ReactNode;
   if (view === "ai") {
@@ -125,14 +121,8 @@ export function SlashPopup({
   return createPortal(
     <div
       ref={ref}
-      className="fixed z-60 rounded-xl border border-line-2 bg-surface p-1 shadow-card-lg"
-      style={{
-        left,
-        width: POPUP_W,
-        ...(flip
-          ? { bottom: window.innerHeight - anchor.top + 6 }
-          : { top: anchor.bottom + 6 }),
-      }}
+      className="thin-scroll fixed z-60 overflow-y-auto overscroll-contain rounded-xl border border-line-2 bg-surface p-1 shadow-card-lg"
+      style={placeInViewport(anchor, POPUP_W, POPUP_H)}
       // keep the editor selection; the prompt input still gets focus itself
       onMouseDown={(e) => {
         if (!(e.target instanceof HTMLInputElement)) e.preventDefault();

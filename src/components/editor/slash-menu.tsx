@@ -19,6 +19,7 @@ import type { ChainedCommands, Editor } from "@tiptap/react";
 import { exitSuggestion } from "@tiptap/suggestion";
 import { SlashPluginKey, type SlashState } from "./extensions/slash-command";
 import { SparklesIcon } from "@/components/icons";
+import { placeInViewport, useVisualViewport } from "@/hooks/use-visual-viewport";
 import { cn } from "@/lib/utils";
 
 export type SlashActionId = "ai" | "pin" | "folder" | "image";
@@ -48,7 +49,7 @@ interface SlashMenuProps {
 }
 
 const MENU_W = 288;
-const FLIP_BELOW = 380;
+const MENU_H = 384;
 
 export function SlashMenu({
   editor,
@@ -186,6 +187,7 @@ export function SlashMenu({
   useEffect(() => setActive(0), [query]);
 
   const open = !!state && filtered.length > 0;
+  useVisualViewport(open);
   const activeId = `slash-option-${filtered[Math.min(active, filtered.length - 1)]?.id}`;
 
   // note: editor keeps DOM focus, so expose the menu as a combobox popup
@@ -253,23 +255,14 @@ export function SlashMenu({
   const rect = state?.clientRect?.();
   if (!state || !rect || filtered.length === 0) return null;
 
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - MENU_W - 8));
-  const flip = window.innerHeight - rect.bottom < FLIP_BELOW;
-
   return createPortal(
     <div
       ref={listRef}
       id="slash-menu"
       role="listbox"
       aria-label="Commands"
-      className="thin-scroll fixed z-60 max-h-96 overflow-y-auto rounded-xl border border-line-2 bg-surface p-1.5 shadow-card-lg"
-      style={{
-        left,
-        width: MENU_W,
-        ...(flip
-          ? { bottom: window.innerHeight - rect.top + 6 }
-          : { top: rect.bottom + 6 }),
-      }}
+      className="thin-scroll fixed z-60 overflow-y-auto overscroll-contain rounded-xl border border-line-2 bg-surface p-1.5 shadow-card-lg"
+      style={placeInViewport(rect, MENU_W, MENU_H)}
       // keep the editor focused while clicking items
       onMouseDown={(e) => e.preventDefault()}
     >
