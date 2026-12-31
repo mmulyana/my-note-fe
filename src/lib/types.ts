@@ -40,6 +40,7 @@ export type Notes = {
   labels: { id: string; name: string }[];
   updatedAt: string;
   folder?: { id: string; name: string; color: string; secret: boolean } | null;
+  pinned?: boolean;
   secret?: boolean;
   archived?: boolean;
 };

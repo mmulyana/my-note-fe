@@ -2,9 +2,8 @@ import { useMemo } from 'react';
 import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { request } from '../lib/api-client';
 import type { IApi } from '../lib/types';
+import { PAGE_SIZE } from '../lib/constants';
 import { buildQuery } from '../lib/utils';
-
-const PAGE_SIZE = 30;
 
 type InfiniteApiOptions = {
   url: string;

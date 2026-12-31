@@ -21,6 +21,7 @@ import type { IApi } from "@/lib/types";
 import { morphNoteClose, morphNoteOpen } from "@/lib/note-morph";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { urls } from "@/lib/urls";
+import { cacheDeletedNote, cacheSavedNote } from "@/lib/note-cache";
 import {
   discardNote,
   isDiscarded,
@@ -333,7 +334,8 @@ export function useDocumentActions() {
       await queueNoteTask(note.id, async () => {
         if (isDiscarded(note.id)) return;
         try {
-          if (isLocalOnly(note.id)) {
+          const isNew = isLocalOnly(note.id);
+          if (isNew) {
             await request<IApi<CreateNoteResponse>>(urls.Notes, {
               method: "POST",
               // note: isi note masuk lewat blockDiff di PATCH berikutnya; kalau contentJson ikut dikirim, note langsung v2 dan blockDiff ditolak
@@ -342,13 +344,16 @@ export function useDocumentActions() {
             markCreated(note.id);
             if (store.get(editingIdAtom) === note.id) store.set(isNewNoteAtom, false);
           }
-          await request(urls.Note(note.id), {
+          const saved = await request<IApi<NoteDetail>>(urls.Note(note.id), {
             method: "PATCH",
             body,
             keepalive,
           });
-          queryClient.invalidateQueries({ queryKey: ["notes"] });
-          queryClient.invalidateQueries({ queryKey: ["labels"] });
+          cacheSavedNote(queryClient, saved.data, payload.preview, {
+            isNew,
+            todosChanged:
+              !!diff && diff.added.length + diff.updated.length + diff.removed.length > 0,
+          });
         } catch (err) {
           console.error("Save failed:", err);
           notifyConflict(err);
@@ -365,12 +370,12 @@ export function useDocumentActions() {
   );
 
   const removeNote = useCallback(
-    (id: string) =>
+    (id: string, parentId?: string | null) =>
       queueNoteTask(id, async () => {
         if (isLocalOnly(id)) return;
         try {
           await request(urls.Note(id), { method: "DELETE" });
-          queryClient.invalidateQueries({ queryKey: ["notes"] });
+          cacheDeletedNote(queryClient, id, parentId);
         } catch (err) {
           console.error("Failed to delete note:", err);
         }
@@ -406,7 +411,7 @@ export function useDocumentActions() {
         }
       }
 
-      if (id && isEmpty) await removeNote(id);
+      if (id && isEmpty) await removeNote(id, doc?.parentId);
     },
     [store, resetEditing, persist, removeNote],
   );
@@ -459,11 +464,12 @@ export function useDocumentActions() {
 
   const deleteDoc = useCallback(async () => {
     const id = store.get(editingIdAtom);
+    const parentId = store.get(editingDocAtom)?.parentId;
     // note: unmounting the editor flushes unsaved edits, which would write to the note being deleted
     if (id) discardNote(id);
     resetEditing();
     if (isMobile) navigate(-1);
-    if (id) await removeNote(id);
+    if (id) await removeNote(id, parentId);
   }, [store, resetEditing, removeNote, isMobile, navigate]);
 
   return {
