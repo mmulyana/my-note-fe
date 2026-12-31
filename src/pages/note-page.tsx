@@ -8,7 +8,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAtomValue, useStore } from "jotai";
 import { editingIdAtom } from "@/store/document";
 import { topbarActionsSlotAtom, topbarTitleSlotAtom } from "@/store/topbar";
-import { useDocumentActions, type FinalContent } from "@/hooks/use-document-actions";
+import { useDocumentActions } from "@/hooks/use-document-actions";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { EditorBody } from "@/components/editor";
 import { useNoteEditor } from "@/components/editor/session";
@@ -22,7 +22,7 @@ import { roundGlassClass } from "@/components/common/todo-filter-menu";
 
 export default function NotePage() {
   const { id } = useParams<{ id: string }>();
-  const { openNoteData, closeEditor } = useDocumentActions();
+  const { openNoteData } = useDocumentActions();
   const store = useStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,21 +75,10 @@ export default function NotePage() {
       const current = noteRef.current;
       if (!current) return;
       const docId = current.doc.id;
-      const finalContent: FinalContent = current.editor
-        ? {
-            html: current.editor.getHTML(),
-            json: current.editor.getJSON(),
-            incomplete: !current.editor.isEditable,
-          }
-        : {
-            html: current.doc.content,
-            json: current.doc.contentJson ?? undefined,
-            incomplete: current.doc.contentVersion === 3,
-          };
       setTimeout(() => {
         if (mountedRef.current) return;
         if (store.get(editingIdAtom) !== docId) return;
-        closeEditor(finalContent);
+        void (noteRef.current ?? current).close();
       }, 0);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

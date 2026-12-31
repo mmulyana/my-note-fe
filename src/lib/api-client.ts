@@ -27,6 +27,7 @@ export interface RequestOptions {
   params?: Record<string, unknown>;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  keepalive?: boolean;
   _retry?: boolean;
 }
 
@@ -102,7 +103,7 @@ function buildQuery(params: Record<string, unknown>): string {
 }
 
 export async function request<T>(url: string, opts: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, params, headers, signal, _retry } = opts;
+  const { method = 'GET', body, params, headers, signal, keepalive, _retry } = opts;
 
   const token = getToken();
   const isFormData = body instanceof FormData;
@@ -115,6 +116,7 @@ export async function request<T>(url: string, opts: RequestOptions = {}): Promis
   const res = await fetch(`${BASE_URL}${url}${params ? buildQuery(params) : ''}`, {
     method,
     signal,
+    keepalive,
     headers: finalHeaders,
     body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
   });
