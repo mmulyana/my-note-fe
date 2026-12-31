@@ -16,6 +16,9 @@ import { request } from "@/lib/api-client";
 import { homeArrangeAtom, homeViewAtom } from "@/store/home-view";
 import { urls } from "@/lib/urls";
 
+// note: coming back shows the cached list at once, then refreshes it to pick up edits from other devices
+const LIST_STALE_TIME = 30_000;
+
 export default function DocumentEditorPage() {
   const search = useAtomValue(searchQueryAtom);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -34,7 +37,7 @@ export default function DocumentEditorPage() {
       ? ["notes", "pinned", { search: debouncedSearch, labelId }]
       : ["notes", "pinned"],
     keepPreviousData: true,
-    gcTime: 0,
+    staleTime: LIST_STALE_TIME,
   });
 
   const {
@@ -49,7 +52,7 @@ export default function DocumentEditorPage() {
       ? ["notes", { search: debouncedSearch, labelId }]
       : ["notes"],
     keepPreviousData: true,
-    gcTime: 0,
+    staleTime: LIST_STALE_TIME,
   });
 
   const view = useAtomValue(homeViewAtom);
