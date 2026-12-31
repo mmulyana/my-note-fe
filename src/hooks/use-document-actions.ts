@@ -21,6 +21,16 @@ import type { IApi } from "@/lib/types";
 import { morphNoteClose, morphNoteOpen } from "@/lib/note-morph";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { urls } from "@/lib/urls";
+import { cacheDeletedNote, cacheSavedNote } from "@/lib/note-cache";
+import {
+  discardNote,
+  isDiscarded,
+  isLocalOnly,
+  markCreated,
+  markLocalOnly,
+  pendingNoteTasks,
+  queueNoteTask,
+} from "@/lib/note-saves";
 
 interface CreateNoteResponse {
   id: string;
@@ -37,6 +47,15 @@ export interface FinalContent {
   // note: isi sebenarnya belum diketahui (editor belum jadi, atau block belum selesai dimuat), jadi jangan dianggap kosong
   incomplete?: boolean;
 }
+
+export interface NoteTarget {
+  id: string;
+  parentId?: string | null;
+  folderId: string | null;
+}
+
+// note: browsers reject keepalive bodies over 64KB; 20k characters stays under it even at 3 bytes each
+const KEEPALIVE_MAX_CHARS = 20_000;
 
 function notifyConflict(err: unknown) {
   if (err instanceof ApiError && err.status === 409) {
@@ -74,6 +93,7 @@ export function useDocumentActions() {
   const openNewWith = useCallback(
     (content: string) => {
       const id = newId();
+      markLocalOnly(id);
       const { preview, todoSummary } = deriveListFields(content);
       const folderId = pathname.match(/^\/folder\/([^/]+)/)?.[1] ?? null;
       store.set(hasChangedAtom, false);
@@ -100,6 +120,7 @@ export function useDocumentActions() {
   const openNewChild = useCallback(
     (parent: Pick<DocItem, "id" | "title" | "folderId" | "folder" | "secret" | "archived">) => {
       const id = newId();
+      markLocalOnly(id);
       const folderId = parent.folderId ?? null;
       store.set(hasChangedAtom, false);
       store.set(isNewNoteAtom, true);
@@ -128,6 +149,7 @@ export function useDocumentActions() {
 
   const fetchNoteDoc = useCallback(async (id: string): Promise<DocItem | null> => {
     try {
+      await pendingNoteTasks(id);
       const detail = await request<IApi<NoteDetail>>(urls.NoteWithBlocks(id));
       const rows = detail.data.blocks ?? [];
       return {
@@ -228,26 +250,31 @@ export function useDocumentActions() {
       opts: {
         overrideFolderId?: string | null;
         flags?: NoteFlags;
+        // note: must be given when the save can outlive the open note, the atoms may already point at another one
+        note?: NoteTarget;
       } = {},
     ) => {
-      const editingId = store.get(editingIdAtom);
-      if (!editingId) return;
-
-      const isNewNote = store.get(isNewNoteAtom);
-      const hasChanged = store.get(hasChangedAtom);
       const { overrideFolderId, flags } = opts;
-      const isMetadataOnlyChange = overrideFolderId !== undefined;
-      if (isNewNote && !hasChanged && isMetadataOnlyChange) return;
-      store.set(hasChangedAtom, true);
+      const editingId = store.get(editingIdAtom);
+      const note: NoteTarget | null =
+        opts.note ??
+        (editingId
+          ? {
+              id: editingId,
+              parentId: store.get(editingDocAtom)?.parentId,
+              folderId: store.get(editingFolderIdAtom),
+            }
+          : null);
+      if (!note || isDiscarded(note.id)) return;
 
-      if (flags) {
-        store.set(editingDocAtom, (prev) => (prev ? { ...prev, ...flags } : prev));
+      if (note.id === editingId) {
+        store.set(hasChangedAtom, true);
+        if (flags) {
+          store.set(editingDocAtom, (prev) => (prev ? { ...prev, ...flags } : prev));
+        }
       }
 
-      const fId =
-        overrideFolderId !== undefined
-          ? overrideFolderId
-          : store.get(editingFolderIdAtom);
+      const fId = overrideFolderId !== undefined ? overrideFolderId : note.folderId;
       const diff = payload.todoDiff;
       const todoDiff = diff
         ? {
@@ -300,43 +327,79 @@ export function useDocumentActions() {
         ...flags,
       };
 
-      try {
-        if (isNewNote) {
-          await request<IApi<CreateNoteResponse>>(urls.Notes, {
-            method: "POST",
-            // note: isi note masuk lewat blockDiff di PATCH berikutnya; kalau contentJson ikut dikirim, note langsung v2 dan blockDiff ditolak
-            body: {
-              id: editingId,
-              parentId: store.get(editingDocAtom)?.parentId ?? undefined,
-            },
+      const keepalive =
+        document.visibilityState === "hidden" &&
+        JSON.stringify(body).length < KEEPALIVE_MAX_CHARS;
+
+      await queueNoteTask(note.id, async () => {
+        if (isDiscarded(note.id)) return;
+        try {
+          const isNew = isLocalOnly(note.id);
+          if (isNew) {
+            await request<IApi<CreateNoteResponse>>(urls.Notes, {
+              method: "POST",
+              // note: isi note masuk lewat blockDiff di PATCH berikutnya; kalau contentJson ikut dikirim, note langsung v2 dan blockDiff ditolak
+              body: { id: note.id, parentId: note.parentId ?? undefined },
+            });
+            markCreated(note.id);
+            if (store.get(editingIdAtom) === note.id) store.set(isNewNoteAtom, false);
+          }
+          const saved = await request<IApi<NoteDetail>>(urls.Note(note.id), {
+            method: "PATCH",
+            body,
+            keepalive,
           });
-          store.set(isNewNoteAtom, false);
+          cacheSavedNote(queryClient, saved.data, payload.preview, {
+            isNew,
+            todosChanged:
+              !!diff && diff.added.length + diff.updated.length + diff.removed.length > 0,
+          });
+        } catch (err) {
+          console.error("Save failed:", err);
+          notifyConflict(err);
         }
-        await request(urls.Note(editingId), { method: "PATCH", body });
-        queryClient.invalidateQueries({ queryKey: ["notes"] });
-        queryClient.invalidateQueries({ queryKey: ["labels"] });
-      } catch (err) {
-        console.error("Save failed:", err);
-        notifyConflict(err);
-      }
+      });
     },
     [store, queryClient],
   );
 
   const autoSave = useCallback(
-    (payload: DocumentPayload, overrideFolderId?: string | null) =>
-      persist(payload, { overrideFolderId }),
+    (payload: DocumentPayload, note: NoteTarget, overrideFolderId?: string | null) =>
+      persist(payload, { note, overrideFolderId }),
     [persist],
+  );
+
+  const removeNote = useCallback(
+    (id: string, parentId?: string | null) =>
+      queueNoteTask(id, async () => {
+        if (isLocalOnly(id)) return;
+        try {
+          await request(urls.Note(id), { method: "DELETE" });
+          cacheDeletedNote(queryClient, id, parentId);
+        } catch (err) {
+          console.error("Failed to delete note:", err);
+        }
+      }),
+    [queryClient],
   );
 
   const closingRef = useRef(false);
   const closeEditor = useCallback(
-    async (final: FinalContent, { reset = true }: { reset?: boolean } = {}) => {
+    async (
+      final: FinalContent,
+      { reset = true, pending = null }: { reset?: boolean; pending?: DocumentPayload | null } = {},
+    ) => {
       const id = store.get(editingIdAtom);
-      const changed = store.get(hasChangedAtom);
-      const wasNew = store.get(isNewNoteAtom);
-      const hasChildren = (store.get(editingDocAtom)?.children?.length ?? 0) > 0;
-      const hasCover = Boolean(store.get(editingDocAtom)?.cover);
+      const doc = store.get(editingDocAtom);
+      const isEmpty =
+        !final.incomplete &&
+        isEmptyHtml(final.html) &&
+        !doc?.children?.length &&
+        !doc?.cover;
+
+      // note: not awaited, so closing never waits for the network
+      if (pending && !isEmpty) void persist(pending);
+
       if (reset) {
         // note: penutupan jatuh setelah snapshot, jadi klik atau Escape kedua di sela itu harus diabaikan
         if (closingRef.current) return;
@@ -348,26 +411,9 @@ export function useDocumentActions() {
         }
       }
 
-      if (!id) return;
-
-      if (wasNew && !changed) {
-        return;
-      }
-
-      if (!final.incomplete && isEmptyHtml(final.html) && !hasChildren && !hasCover) {
-        if (!wasNew) {
-          try {
-            await request(urls.Note(id), { method: "DELETE" });
-          } catch (err) {
-            console.error("Failed to delete empty note:", err);
-          }
-        }
-        queryClient.invalidateQueries({ queryKey: ["notes"] });
-      } else if (changed) {
-        queryClient.invalidateQueries({ queryKey: ["notes"] });
-      }
+      if (id && isEmpty) await removeNote(id, doc?.parentId);
     },
-    [store, resetEditing, queryClient],
+    [store, resetEditing, persist, removeNote],
   );
 
   const openRelated = useCallback(
@@ -418,18 +464,13 @@ export function useDocumentActions() {
 
   const deleteDoc = useCallback(async () => {
     const id = store.get(editingIdAtom);
-    const wasNew = store.get(isNewNoteAtom);
+    const parentId = store.get(editingDocAtom)?.parentId;
+    // note: unmounting the editor flushes unsaved edits, which would write to the note being deleted
+    if (id) discardNote(id);
     resetEditing();
     if (isMobile) navigate(-1);
-    if (id && !wasNew) {
-      try {
-        await request(urls.Note(id), { method: "DELETE" });
-        queryClient.invalidateQueries({ queryKey: ["notes"] });
-      } catch (err) {
-        console.error("Failed to delete note:", err);
-      }
-    }
-  }, [store, resetEditing, queryClient, isMobile, navigate]);
+    if (id) await removeNote(id, parentId);
+  }, [store, resetEditing, removeNote, isMobile, navigate]);
 
   return {
     openNew,

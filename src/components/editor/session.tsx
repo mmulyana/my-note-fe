@@ -13,6 +13,7 @@ import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model";
 import {
   isNewNoteAtom,
+  hasChangedAtom,
   editingFolderIdAtom,
   editingDocAtom,
   editingIdAtom,
@@ -43,7 +44,7 @@ import type {
   SlashBridge,
   SlashState,
 } from "@/components/editor/extensions/slash-command";
-import type { BlocksPage, CoverStyle, DocItem, IApi, NoteCoverImage } from "@/lib/types";
+import type { BlocksPage, CoverStyle, DocItem, DocumentPayload, IApi, NoteCoverImage } from "@/lib/types";
 import { fromBlock } from "@/lib/blocks";
 import { request } from "@/lib/api-client";
 import { assetUrl, urls } from "@/lib/urls";
@@ -102,7 +103,7 @@ function finalContentOf(
   loading = false,
 ): FinalContent {
   if (editor) {
-    return { html: editor.getHTML(), json: editor.getJSON(), incomplete: loading };
+    return { html: editor.getHTML(), json: editor.getJSON(), incomplete: loading || !editor.isEditable };
   }
   // note: untuk note block, doc.content kosong; jangan dianggap note kosong lalu terhapus
   return {
@@ -253,12 +254,23 @@ export function EditorSession({ doc }: { doc: DocItem }) {
   // note: dibaca sekali saat mount; atom ini jadi false setelah save pertama
   const startedNewRef = useRef(store.get(isNewNoteAtom));
 
-  const { status, triggerSave, flushPayload, rebaseline } = useAutoSave({
+  const folderIdRef = useRef(folderId);
+  folderIdRef.current = folderId;
+  const save = (payload: DocumentPayload, overrideFolderId?: string | null) =>
+    autoSave(
+      payload,
+      { id: doc.id, parentId: doc.parentId, folderId: folderIdRef.current },
+      overrideFolderId,
+    );
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  const { status, triggerSave, flushPayload, hasPending, takePending, rebaseline } = useAutoSave({
     editor,
     startEmpty: startedNewRef.current,
     knownBlockIds: knownBlockIdsRef.current,
     locked: loading,
-    onSave: (payload, overrideFolderId) => autoSave(payload, overrideFolderId),
+    onSave: save,
   });
 
   useEffect(() => {
@@ -363,16 +375,17 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     (id: string | null) => {
       if (doc.parentId) return;
       setFolderId(id);
+      // note: an untouched new note isn't on the server yet, the folder goes along with its first save
+      if (store.get(isNewNoteAtom) && !store.get(hasChangedAtom) && !hasPending()) return;
       triggerSave(id);
     },
-    [doc.parentId, setFolderId, triggerSave],
+    [doc.parentId, setFolderId, triggerSave, hasPending, store],
   );
 
   const saveBeforeLeaving = useCallback(async () => {
-    if (status !== "dirty") return;
-    const payload = flushPayload();
-    if (payload) await autoSave(payload);
-  }, [status, flushPayload, autoSave]);
+    const payload = takePending();
+    if (payload) await saveRef.current(payload);
+  }, [takePending]);
 
   const openRelated = useCallback(
     async (id: string) => {
@@ -445,11 +458,10 @@ export function EditorSession({ doc }: { doc: DocItem }) {
     [],
   );
 
-  // note: edit yang belum kena debounce harus disimpan lewat persist dulu, closeEditor hanya menyimpan kalau autosave pernah jalan
-  const close = useCallback(async () => {
-    await saveBeforeLeaving();
-    await closeEditor(finalContentOf(editor, doc, loading));
-  }, [saveBeforeLeaving, editor, closeEditor, doc, loading]);
+  const close = useCallback(
+    () => closeEditor(finalContentOf(editor, doc, loading), { pending: takePending() }),
+    [takePending, editor, closeEditor, doc, loading],
+  );
 
   const menus = (
     <>

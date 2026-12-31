@@ -56,7 +56,7 @@ export function useAutoSave({
   const linkBaselineRef = useRef<LinkPayload[] | null>(null);
   const attachmentBaselineRef = useRef<AttachmentPayload[] | null>(null);
   const blockBaselineRef = useRef<BlockSnapshot[] | null>(null);
-  const initialContentRef = useRef<string | null>(null);
+  const savedContentRef = useRef<string | null>(null);
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
   const onSaveRef = useRef(onSave);
@@ -72,7 +72,7 @@ export function useAutoSave({
         ? []
         : snapshotOf(extractBlocks(editor.getJSON()), knownBlockIds ?? new Set());
     }
-    if (initialContentRef.current === null) initialContentRef.current = editor.getHTML();
+    if (savedContentRef.current === null) savedContentRef.current = editor.getHTML();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, startEmpty]);
 
@@ -84,7 +84,7 @@ export function useAutoSave({
       linkBaselineRef.current = extractLinks(json);
       attachmentBaselineRef.current = extractAttachments(json);
       blockBaselineRef.current = snapshotOf(extractBlocks(json), known);
-      initialContentRef.current = editor.getHTML();
+      savedContentRef.current = editor.getHTML();
     },
     [editor],
   );
@@ -102,6 +102,7 @@ export function useAutoSave({
     const attachments = extractAttachments(json);
     const attachmentDiff = diffAttachments(attachmentBaselineRef.current ?? [], attachments);
     attachmentBaselineRef.current = attachments;
+    savedContentRef.current = content;
     const labels = extractLabels(json);
     const { preview } = deriveListFields(content);
     const { diff: blockDiff, snapshot } = diffBlocks(
@@ -130,21 +131,33 @@ export function useAutoSave({
     return buildPayload();
   }, [buildPayload]);
 
+  const hasPending = useCallback(
+    () =>
+      !!editor &&
+      dirtyRef.current &&
+      !lockedRef.current &&
+      editor.getHTML() !== savedContentRef.current,
+    [editor],
+  );
+
+  const takePending = useCallback((): DocumentPayload | null => {
+    const pending = hasPending();
+    if (timerRef.current) clearTimeout(timerRef.current);
+    dirtyRef.current = false;
+    return pending ? buildPayload() : null;
+  }, [hasPending, buildPayload]);
+
   useEffect(() => {
     if (!editor) return;
 
     const flush = async () => {
       if (!dirtyRef.current || lockedRef.current) return;
-      const currentContent = editor.getHTML();
-      if (currentContent === initialContentRef.current) {
-        dirtyRef.current = false;
+      const payload = takePending();
+      if (!payload) {
         setStatus("idle");
         return;
       }
-      dirtyRef.current = false;
       setStatus("saving");
-      const payload = buildPayload();
-      if (!payload) return;
       await onSaveRef.current(payload);
       setStatus(dirtyRef.current ? "dirty" : "saved");
       setLastSavedAt(new Date());
@@ -157,20 +170,20 @@ export function useAutoSave({
       timerRef.current = setTimeout(flush, delay);
     };
 
+    // note: a hidden page can be killed by the phone before the debounce ends
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") void flush();
+    };
+
     editor.on("update", handleUpdate);
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       editor.off("update", handleUpdate);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (dirtyRef.current) {
-        const currentContent = editor.getHTML();
-        if (currentContent !== initialContentRef.current) {
-          dirtyRef.current = false;
-          const payload = buildPayload();
-          if (payload) void onSaveRef.current(payload);
-        }
-      }
+      document.removeEventListener("visibilitychange", handleVisibility);
+      const payload = takePending();
+      if (payload) void onSaveRef.current(payload);
     };
-  }, [editor, delay, buildPayload]);
+  }, [editor, delay, takePending]);
 
-  return { status, lastSavedAt, triggerSave, flushPayload, rebaseline };
+  return { status, lastSavedAt, triggerSave, flushPayload, hasPending, takePending, rebaseline };
 }
