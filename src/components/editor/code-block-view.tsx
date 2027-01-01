@@ -5,10 +5,6 @@ import {
 } from "@tiptap/react";
 import { CodeBlockToolbar } from "./code-block-toolbar";
 
-// Node-view shell for a code block: the toolbar (language + copy) on top, the
-// editable Prism-highlighted code below. The actual highlighting is applied by a
-// decoration plugin (see extensions/CodeBlock.ts); the UI lives in
-// CodeBlockToolbar so it's easy to extend.
 export function CodeBlockView({
   node,
   updateAttributes,

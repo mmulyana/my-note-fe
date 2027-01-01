@@ -2,13 +2,15 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import ProtectedRoute, {
   ProtectedRouteFallback,
 } from "@/components/common/protected-route";
-import { protectedRouteLoader } from "@/lib/api-client";
+import { landingRouteLoader, protectedRouteLoader } from "@/lib/api-client";
 import RegisterPage from "@/pages/register-page";
 import AppLayout from "@/components/layouts/app-layout";
 import TrashPage from "@/pages/trash-page";
 import TodosPage from "@/pages/todos-page";
 import LoginPage from "@/pages/login-page";
+import { HOME_PATH } from "@/lib/constants";
 import HomePage from "@/pages/home-page";
+import LandingPage from "@/pages/landing-page";
 import LabelPage from "@/pages/label-page";
 import NotePage from "@/pages/note-page";
 import FolderPage from "./pages/folder-page";
@@ -20,6 +22,12 @@ import CollectionPage from "./pages/collection-page";
 import NotFoundPage from "./pages/not-found-page";
 
 const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <LandingPage />,
+    loader: landingRouteLoader,
+    HydrateFallback: ProtectedRouteFallback,
+  },
   { path: "/login", element: <LoginPage /> },
   { path: "/register", element: <RegisterPage /> },
   { path: "*", element: <NotFoundPage /> },
@@ -29,10 +37,9 @@ const router = createBrowserRouter([
     HydrateFallback: ProtectedRouteFallback,
     children: [
       {
-        path: "/",
         element: <AppLayout />,
         children: [
-          { index: true, element: <HomePage /> },
+          { path: HOME_PATH, element: <HomePage /> },
           { path: "label/:name", element: <LabelPage /> },
           { path: "folders", element: <FoldersPage /> },
           { path: "folder/:id", element: <FolderPage /> },

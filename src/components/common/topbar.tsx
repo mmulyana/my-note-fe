@@ -1,6 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useSetAtom } from "jotai";
 import { topbarActionsSlotAtom, topbarTitleSlotAtom } from "@/store/topbar";
+import { HOME_PATH } from "@/lib/constants";
 import { AccountMenu } from "./account-menu";
 import { HomeViewControls } from "./home-view-controls";
 import { LabelFilterMenu } from "./label-filter-menu";
@@ -14,7 +15,7 @@ export function Topbar() {
     pathname.startsWith("/note/") ||
     pathname.startsWith("/collections/");
   const hasLabelFilter =
-    ["/", "/pinned", "/archive"].includes(pathname) ||
+    [HOME_PATH, "/pinned", "/archive"].includes(pathname) ||
     pathname.startsWith("/folder/");
 
   return (
@@ -35,7 +36,7 @@ export function Topbar() {
         {/* note: opacity di wrapper mematikan backdrop-filter anak (blur glass hilang), jadi hanya ikon yang dipudarkan */}
         <div className="flex items-center [&_svg]:opacity-75">
           {hasLabelFilter && <LabelFilterMenu />}
-          {pathname === "/" && <HomeViewControls />}
+          {pathname === HOME_PATH && <HomeViewControls />}
           <div ref={setActionsSlot} className="flex items-center" />
         </div>
         <AccountMenu />
@@ -45,7 +46,7 @@ export function Topbar() {
 }
 
 function getPageTitle(pathname: string) {
-  if (pathname === "/") return "Notes";
+  if (pathname === HOME_PATH) return "Notes";
   if (pathname === "/todos") return "Task";
   if (pathname === "/todos/completed") return "Completed";
   if (pathname === "/collections") return "Collections";

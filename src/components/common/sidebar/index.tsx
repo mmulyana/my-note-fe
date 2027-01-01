@@ -29,6 +29,7 @@ import {
   CollectionsIcon,
   TodoIcon,
 } from "@/components/icons";
+import { HOME_PATH } from "@/lib/constants";
 
 type NavItem = {
   to: string;
@@ -39,7 +40,7 @@ type NavItem = {
 };
 
 const topItems: NavItem[] = [
-  { to: "/", label: "Notes", count: "notes", icon: AllNotesIcon, activeColor: "text-blue-600" },
+  { to: HOME_PATH, label: "Notes", count: "notes", icon: AllNotesIcon, activeColor: "text-blue-600" },
   { to: "/todos", label: "Task", count: "todos", icon: TodoIcon, activeColor: "text-teal-600" },
   { to: "/collections", label: "Collections", icon: CollectionsIcon, activeColor: "text-violet-600" },
 ];
@@ -52,7 +53,7 @@ const pinnedItem: NavItem = {
 };
 
 const allItem: NavItem = {
-  to: "/",
+  to: HOME_PATH,
   label: "All",
   count: "notes",
   icon: AllNotesIcon,
@@ -96,7 +97,7 @@ const collectionItems: NavItem[] = [
 ];
 
 const moduleItems = {
-  "/": noteItems,
+  [HOME_PATH]: noteItems,
   "/todos": taskItems,
   "/collections": collectionItems,
 };
@@ -104,7 +105,7 @@ const moduleItems = {
 function activeModule(pathname: string): keyof typeof moduleItems {
   if (pathname.startsWith("/todos")) return "/todos";
   if (pathname.startsWith("/collections")) return "/collections";
-  return "/";
+  return HOME_PATH;
 }
 
 const iconButton =
@@ -275,7 +276,7 @@ function SidebarNav({ sidebar, onToggle }: SidebarNavProps) {
             sidebar && "sidebar-folders-enter",
           )}
         >
-          {module === "/" && (
+          {module === HOME_PATH && (
             <>
               <FoldersWrapper sidebar={sidebar} />
               <LabelsWrapper sidebar={sidebar} />

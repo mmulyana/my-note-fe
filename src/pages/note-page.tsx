@@ -19,6 +19,7 @@ import { ParentCrumb, SubNotesCards } from "@/components/editor/sub-notes";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LabelsIcon } from "@/components/icons";
 import { roundGlassClass } from "@/components/common/todo-filter-menu";
+import { HOME_PATH } from "@/lib/constants";
 
 export default function NotePage() {
   const { id } = useParams<{ id: string }>();
@@ -40,7 +41,7 @@ export default function NotePage() {
   }, [id, openNoteData, store]);
 
   const leave = useCallback(() => {
-    if (location.key === "default") navigate("/");
+    if (location.key === "default") navigate(HOME_PATH);
     else navigate(-1);
   }, [location.key, navigate]);
 

@@ -5,6 +5,7 @@ import { MobileNewNoteButton } from "@/components/common/mobile-new-note-button"
 import { MobileNewTodoButton } from "@/components/common/mobile-new-todo-button";
 import { MobileNewCollectionButton } from "@/components/common/mobile-new-collection-button";
 import { AllNotesIcon, CollectionsIcon, TodoIcon } from "@/components/icons";
+import { HOME_PATH } from "@/lib/constants";
 
 type Tab = {
   to: string;
@@ -15,7 +16,7 @@ type Tab = {
 
 const TABS: Tab[] = [
   {
-    to: "/",
+    to: HOME_PATH,
     label: "Notes",
     icon: AllNotesIcon,
     match: (p) => !p.startsWith("/todos") && !p.startsWith("/collections"),

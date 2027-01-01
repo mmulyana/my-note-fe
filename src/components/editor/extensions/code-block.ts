@@ -15,7 +15,7 @@ function buildDecorations(doc: PMNode, typeName: string): DecorationSet {
     const language: string = node.attrs.language ?? "";
     const segments = tokenizeCode(node.textContent, language);
 
-    let from = pos + 1; // first position inside the code block
+    let from = pos + 1;
     for (const seg of segments) {
       if (seg.className && seg.length > 0) {
         decorations.push(
@@ -24,7 +24,7 @@ function buildDecorations(doc: PMNode, typeName: string): DecorationSet {
       }
       from += seg.length;
     }
-    return false; // code blocks only contain text — no need to descend
+    return false;
   });
 
   return DecorationSet.create(doc, decorations);

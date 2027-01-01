@@ -1,7 +1,9 @@
 import { getDefaultStore } from 'jotai';
+import { redirect } from 'react-router-dom';
 import { authTokenAtom } from '../store/auth';
 import { profileAtom } from '../store/profile';
 import { clearToken, getRefreshToken, getToken, setRefreshToken, setToken } from './auth';
+import { HOME_PATH } from './constants';
 import type { RefreshTokenResponse } from './types';
 import { urls } from './urls';
 
@@ -91,6 +93,11 @@ export async function protectedRouteLoader() {
     await refreshAccessToken();
   }
   return null;
+}
+
+export async function landingRouteLoader() {
+  await protectedRouteLoader();
+  return getDefaultStore().get(authTokenAtom) ? redirect(HOME_PATH) : null;
 }
 
 function buildQuery(params: Record<string, unknown>): string {
