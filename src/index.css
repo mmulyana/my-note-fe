@@ -448,10 +448,9 @@ textarea {
     font-style: italic;
 }
 
-/* note: TipTap content styles, restoring typography Tailwind preflight strips */
 .rich-content {
     outline: none;
-    font-size: 14px; /* note: desktop editor text size */
+    font-size: 14px;
     line-height: 1.55;
     color: var(--ink);
     word-break: break-word;
