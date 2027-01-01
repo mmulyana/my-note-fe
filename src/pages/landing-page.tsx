@@ -65,41 +65,40 @@ export default function LandingPage() {
       <main className="mx-auto max-w-290 px-5 md:px-8">
         <section className="pt-12 md:pt-20">
           <h1 className="text-[36px] leading-[1.05] font-medium tracking-[-0.02em] md:text-[64px] md:tracking-[-0.03em]">
-            <span className="block">Write it all in one note</span>{" "}
-            <span className="block">Find it sorted later</span>
+            <span className="block">Write it down now</span>{" "}
+            <span className="block">Find it again later</span>
           </h1>
           <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,36rem)_auto] md:items-end md:justify-between">
             <p className="text-lg leading-7 text-ink-2">
-              Tasks, pictures and links stay in the note where you wrote them.
-              My Note also gathers them into one task list and a set of
-              collections.
+              Half a thought, a code snippet, a page of meeting notes. Every
+              note stays in view on one board, so you can pick up where you
+              stopped writing.
             </p>
             {actions}
           </div>
           <Shot
-            name="note"
+            name="home"
             mobile={{ width: 390, height: 760 }}
             eager
-            width={1280}
-            height={900}
-            alt="A note called Software factory with three tasks, a Rust snippet and a diagram of a ticket moving from build to ship"
+            width={1360}
+            height={850}
+            alt="The home board with sixteen notes side by side, from short thoughts to notes with lists, code and diagrams"
             className="mt-12 overflow-hidden rounded-2xl border border-line-2 max-md:mx-auto max-md:max-w-85 md:mt-16"
           />
         </section>
 
-        <section className="grid items-center gap-10 pt-24 md:pt-40 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-16">
-          <FeatureText title="Every checkbox ends up in one list">
-            Add a deadline, a priority or a tag while you write. The Task page
-            collects tasks from all your notes, and each one shows the note it
-            came from.
+        <section className="grid items-center gap-10 pt-24 md:pt-40 lg:grid-cols-2 lg:gap-16">
+          <FeatureText title="Keep typing, the formatting follows">
+            Type <Key>/</Key> for headings, lists, tables and images, or{" "}
+            <Key>#</Key> to label a note. Markdown you paste in turns into
+            formatted text.
           </FeatureText>
           <Shot
-            name="tasks"
-            mobile={{ width: 390, height: 540 }}
-            width={748}
-            height={580}
-            alt="Task list showing tasks from three notes, each labelled with its priority, deadline and source note"
-            className="mask-[linear-gradient(to_bottom,black_75%,transparent)]"
+            name="writing"
+            width={520}
+            height={500}
+            alt="A note about learning Rust with the slash menu open, listing headings, lists, a checkbox and a table"
+            className="mx-auto w-full max-w-130 mask-[linear-gradient(to_bottom,black_75%,transparent)]"
           />
         </section>
 
@@ -118,19 +117,19 @@ export default function LandingPage() {
           />
         </section>
 
-        <section className="grid items-center gap-10 pt-24 md:pt-40 lg:grid-cols-2 lg:gap-16">
-          <Shot
-            name="typing"
-            width={500}
-            height={310}
-            alt="Typing @ on a task opens a menu with deadline, priority and tags"
-            className="max-lg:order-last"
-          />
-          <FeatureText title="Your hands stay on the keyboard">
-            Type <Key>@</Key> on a task for its deadline, priority or tags,{" "}
-            <Key>#</Key> for a label, and <Key>/</Key> for headings, tables,
-            images and reminders.
+        <section className="grid items-center gap-10 pt-24 md:pt-40 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-16">
+          <FeatureText title="Every checkbox ends up in one list">
+            Type <Key>@</Key> on a checkbox to give it a deadline, a priority or
+            a tag. The Task page collects them from all your notes.
           </FeatureText>
+          <Shot
+            name="tasks"
+            mobile={{ width: 390, height: 540 }}
+            width={748}
+            height={450}
+            alt="Task list showing tasks from three notes, each labelled with its priority, deadline and source note"
+            className="mask-[linear-gradient(to_bottom,black_75%,transparent)]"
+          />
         </section>
 
         <section className="mt-24 border-t border-line py-20 md:mt-40 md:py-28">
