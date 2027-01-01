@@ -15,6 +15,7 @@ import { useApi } from "@/hooks/use-api";
 import type { AuthData, IApi } from "@/lib/types";
 import { setAuthTokens } from "@/lib/auth";
 import { urls } from "@/lib/urls";
+import { HOME_PATH } from "@/lib/constants";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -44,7 +45,7 @@ export default function LoginPage() {
           });
           setAuthToken(res.data.accessToken);
           setProfile({ email: res.data.email });
-          navigate("/");
+          navigate(HOME_PATH);
         },
       },
     );

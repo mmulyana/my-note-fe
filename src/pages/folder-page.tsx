@@ -45,6 +45,7 @@ import { toDocItem } from "@/lib/utils";
 import { urls } from "@/lib/urls";
 import { homeViewAtom } from "@/store/home-view";
 import { topbarActionsSlotAtom, topbarTitleSlotAtom } from "@/store/topbar";
+import { HOME_PATH } from "@/lib/constants";
 
 const noopReorder = async () => {};
 
@@ -153,7 +154,7 @@ export default function FolderPage() {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
       queryClient.invalidateQueries({ queryKey: ["folders", "with-notes"] });
       setConfirmDelete(false);
-      navigate("/");
+      navigate(HOME_PATH);
     } catch (err) {
       console.warn("Failed to delete folder:", err);
     } finally {
